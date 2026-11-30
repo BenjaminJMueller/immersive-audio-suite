@@ -105,6 +105,8 @@ juce::var layoutToVar(const rk::SpeakerLayout& l) {
         so->setProperty("group", s.group);
         so->setProperty("subwoofer", s.isSubwoofer);
         so->setProperty("enabled", s.enabled);
+        if (s.mute) so->setProperty("mute", true);
+        if (s.solo) so->setProperty("solo", true);
         if (s.output != rk::Speaker::kOutputAuto) so->setProperty("output", s.output);
         spk.add(juce::var(so));
     }
@@ -131,6 +133,8 @@ rk::SpeakerLayout layoutFromVar(const juce::var& v) {
             s.group = getI(e, "group", 0, 0, 63);
             s.isSubwoofer = getB(e, "subwoofer", false);
             s.enabled = getB(e, "enabled", true);
+            s.mute = getB(e, "mute", false);
+            s.solo = getB(e, "solo", false);
             s.output = getI(e, "output", rk::Speaker::kOutputAuto, rk::Speaker::kOutputNone, rk::kMaxSpeakers - 1);
             l.speakers.push_back(s);
         }

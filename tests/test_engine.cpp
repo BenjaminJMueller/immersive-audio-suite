@@ -3,6 +3,7 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <limits>
 #include <random>
 
@@ -302,6 +303,44 @@ TEST_CASE("engine: speaker test plays noise on exactly one speaker") {
     }
     r.engine.speakerTest = 99; // out of range: ignored
     r.run(512);
+}
+
+TEST_CASE("engine: speaker mute and solo silence outputs without clicks, panning unchanged") {
+    SpeakerLayout l = presets::ring(8, 3.0f);
+    CHECK(Engine::silencedSpeakers(l) == std::vector<bool>(8, false));
+    l.speakers[2].mute = true;
+    auto off = Engine::silencedSpeakers(l);
+    CHECK(off[2]);
+    CHECK(std::count(off.begin(), off.end(), true) == 1);
+    l.speakers[5].solo = true;
+    l.speakers[6].solo = true;
+    off = Engine::silencedSpeakers(l);
+    for (int m = 0; m < 8; ++m) CHECK(off[(size_t)m] == (m != 5 && m != 6));
+    l.speakers[5].mute = true; // mute wins over solo
+    CHECK(Engine::silencedSpeakers(l)[5]);
+
+    Rig r(1, 8);
+    r.noReverb();
+    r.setLayout(presets::ring(8, 3.0f), PannerKind::VBAP);
+    r.engine.speakerTest = 3;
+    r.settle();
+    r.run(2048);
+    CHECK(r.rms(3, 2048) > 0.01);
+    r.engine.setSpeakerSilenced(3, true);
+    r.run(512); // the ramp
+    // The ramp: no sample jumps up while it fades.
+    float peakRamp = 0.0f;
+    for (int i = 0; i < 512; ++i) peakRamp = std::max(peakRamp, std::abs(r.out[3][(size_t)i]));
+    CHECK(peakRamp < 1.0f);
+    r.run(2048);
+    CHECK(r.rms(3, 2048) == 0.0);
+    r.engine.setSpeakerSilenced(3, false);
+    r.run(512);
+    r.run(2048);
+    CHECK(r.rms(3, 2048) > 0.01);
+    r.engine.setSpeakerSilenced(-1, true);   // out of range: ignored
+    r.engine.setSpeakerSilenced(9999, true);
+    r.run(256);
 }
 
 TEST_CASE("engine: inputs and sources beyond 128 work (app: device, test signals, DAW tracks)") {

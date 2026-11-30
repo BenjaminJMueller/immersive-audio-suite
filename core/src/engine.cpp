@@ -609,7 +609,7 @@ void Engine::processChunk(const float* const* inputs, int numInputs, float* cons
     for (int m = 0; m < numSpk; ++m) {
         float* buf = mixPtr_[static_cast<size_t>(m)];
         rt->delays[static_cast<size_t>(m)].process(buf, n);
-        const float g = rt->speakerGain[static_cast<size_t>(m)];
+        const float g = speakerOff_[static_cast<size_t>(m)].load(std::memory_order_relaxed) ? 0.0f : rt->speakerGain[static_cast<size_t>(m)];
         float& gc = speakerGainCur_[static_cast<size_t>(m)];
         if (std::fabs(g - gc) > 1.0e-7f) { // level changed: ramp over the chunk
             const float step = (g - gc) * invN;
@@ -693,6 +693,15 @@ void Engine::processChunk(const float* const* inputs, int numInputs, float* cons
         if (c < numFinal) std::memcpy(out, finalPtr[c], sizeof(float) * static_cast<size_t>(n));
         else std::fill(out, out + n, 0.0f);
     }
+}
+
+std::vector<bool> Engine::silencedSpeakers(const SpeakerLayout& layout) {
+    bool anySolo = false;
+    for (const auto& sp : layout.speakers) anySolo = anySolo || sp.solo;
+    std::vector<bool> off(layout.speakers.size(), false);
+    for (size_t m = 0; m < layout.speakers.size(); ++m)
+        off[m] = layout.speakers[m].mute || (anySolo && !layout.speakers[m].solo);
+    return off;
 }
 
 } // namespace rk

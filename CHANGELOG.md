@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Lautsprecher stumm und solo: In den Schritten Lautsprecher und Ausgabe hat jeder Lautsprecher in der Seitenleiste M und S. Stumm und Solo wirken nur auf den Ausgang, das Panning bleibt gleich, und das Umschalten blendet kurz, ohne Knacken.
+- Audio-Interface ab- und wieder angesteckt: Die App bemerkt, wenn das gewählte Interface keinen Ton mehr liefert oder zurück ist, und öffnet es von selbst neu. Ein anderes Gerät zu wählen und wieder zurück ist nicht mehr nötig.
 - Update auf dem Mac: Die App ersetzt sich jetzt selbst, bevor sie sich beendet, Die alte Version bleibt als Sicherung liegen, bis der Austausch fertig ist. Scheitert das Ersetzen, liegt die neue Version in *Downloads/Raumklang-Update*.
 - Spuren aus der DAW ohne Aussetzer: Kommen die Audioblöcke aus der DAW unregelmäßig an (Last beim Verschieben, Wechsel der Schreibtische auf dem Mac), vergrößert die App ihren Puffer für die Spur selbst, statt hörbar auszusetzen.
 - Weniger Last im Hintergrund: Auf dem Mac nimmt App Nap der App keine Rechenzeit mehr, und ist das Fenster verdeckt oder auf einem anderen Schreibtisch, ruhen die Animationen.

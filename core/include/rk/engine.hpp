@@ -99,6 +99,12 @@ public:
     std::atomic<float> subLevelDb{-6.0f};
     /// Plays pink noise on one speaker (index into the layout) for setup checks. -1 = off.
     std::atomic<int> speakerTest{-1};
+    /// Monitoring mute of one output (speaker index), with a short ramp. Any thread.
+    void setSpeakerSilenced(int speaker, bool silenced) noexcept {
+        if (speaker >= 0 && speaker < kMaxSpeakers) speakerOff_[static_cast<size_t>(speaker)].store(silenced, std::memory_order_relaxed);
+    }
+    /// Which speakers to silence for the given mute and solo states (any solo hears only the soloed ones).
+    static std::vector<bool> silencedSpeakers(const SpeakerLayout& layout);
     void setReverb(const ReverbParams& p) noexcept;
     ReverbParams reverb() const noexcept;
 
@@ -146,6 +152,7 @@ private:
     /// the current one, the audio thread switches without the fade.
     std::atomic<uint64_t> pendingKey_{0};
     std::array<float, kMaxSpeakers> speakerGainCur_{}; // ramps to Runtime::speakerGain
+    std::array<std::atomic<bool>, kMaxSpeakers> speakerOff_{};
     mutable uint64_t keySerial_ = 0; // makes every headphone runtime unique (config mutex held)
 
     std::array<SourceControl, kMaxSources> sources_;

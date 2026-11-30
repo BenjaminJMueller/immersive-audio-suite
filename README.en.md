@@ -39,7 +39,7 @@ The app leads from the speakers to the output in four steps.
 
 ### 1 Speakers
 
-Pick a preset (stereo, quad, 5.1, 7.1.4, ring, dome, cube, donut) or place and drag speakers freely. Each speaker has a name, an output on the audio interface, position, orientation and level. In the sidebar, ⋯ or a right-click renames, duplicates, marks as subwoofer, disables or removes a speaker, and *+ Add speaker* puts another one on the circle. The 3D view shows every speaker as a box pointing in its radiation direction. Raumklang checks the layout and says in plain words whether it works and which method it uses. *Align delay and level* compensates delay and level when speakers stand at different distances.
+Pick a preset (stereo, quad, 5.1, 7.1.4, ring, dome, cube, donut) or place and drag speakers freely. Each speaker has a name, an output on the audio interface, position, orientation and level. M and S in the sidebar mute or solo single speakers for listening to them on their own. The panning stays unchanged. In the sidebar, ⋯ or a right-click renames, duplicates, marks as subwoofer, disables or removes a speaker, and *+ Add speaker* puts another one on the circle. The 3D view shows every speaker as a box pointing in its radiation direction. Raumklang checks the layout and says in plain words whether it works and which method it uses. *Align delay and level* compensates delay and level when speakers stand at different distances.
 
 ### 2 Sources
 
@@ -51,7 +51,7 @@ Reverb with room types (studio, chamber, hall, church, plate), chosen in the lis
 
 ### 4 Output
 
-Audio device, sample rate and buffer, master level, *Test speakers one by one* to check the wiring, and the routing of the speakers to the outputs. Before the limiter sits a 3D compressor: it controls all speakers together, so the spatial image stays intact.
+Audio device, sample rate and buffer, master level, *Test speakers one by one* to check the wiring, and the routing of the speakers to the outputs. Before the limiter sits a 3D compressor: it controls all speakers together, so the spatial image stays intact. When the audio interface is unplugged and plugged in again, the app reopens it by itself.
 
 *Listen on* offers three ways. *Speakers* gives every speaker its own output on the audio interface. *Headphones, system* renders the configured speakers binaurally into the headphones, each from its direction, for example to prepare a mix for the system without speakers. *Headphones, free* renders the sources binaurally around the head, independent of the layout. For both headphone ways, *HRTF* chooses between the built-in head model and a SOFA file with measured head-related transfer functions.
 

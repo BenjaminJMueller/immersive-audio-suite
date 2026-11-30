@@ -23,6 +23,11 @@ struct Speaker {
     int group = 0;         // free grouping, e.g. 0 = inner ring, 1 = outer ring
     bool isSubwoofer = false;
     bool enabled = true;
+    /// Monitoring: silence this output, or only hear the soloed ones. The panning stays as it
+    /// is, so muting a speaker shows what it contributes. The engine takes it from the app via
+    /// Engine::setSpeakerSilenced, not from the config, so toggling never rebuilds anything.
+    bool mute = false;
+    bool solo = false;
     /// Device output (0-based) the speaker plays on. kOutputAuto = same as its number,
     /// kOutputNone = rendered (also for the DAW) but not sent to the audio interface.
     int output = -1;
