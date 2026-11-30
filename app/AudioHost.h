@@ -39,6 +39,12 @@ public:
     juce::String setInputsEnabled(bool on);
     bool inputsEnabled() const noexcept { return inputsEnabled_; }
     void stop();
+    /// Message thread: remembers the device the user chose, so it can be reopened later.
+    void rememberSetup();
+    /// Message thread, call about twice a second. Reopens the chosen interface when it was
+    /// unplugged and is back, or when its audio callbacks stopped (macOS keeps a replugged
+    /// interface listed under the same name, but the open device is dead). True if it reopened.
+    bool maintain();
 
     rk::Engine engine;
     juce::AudioDeviceManager devices;
@@ -115,6 +121,12 @@ private:
     std::array<double, kMaxGenerated> phase_{};
     std::array<long long, kMaxGenerated> clickCounter_{};
     std::atomic<int> numOutputs_{0}, numInputs_{0};
+    std::atomic<uint64_t> callbacks_{0};
+    juce::AudioDeviceManager::AudioDeviceSetup wanted_;
+    juce::String wantedType_;
+    uint64_t seenCallbacks_ = 0;
+    double aliveAt_ = 0.0, reopenAt_ = 0.0;
+    int reopenTries_ = 0;
     bool inputsEnabled_ = false;
     std::atomic<double> sampleRate_{48000.0};
     rk::RoomSimulator room_;

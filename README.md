@@ -39,7 +39,7 @@ Die App führt in vier Schritten von den Lautsprechern bis zur Ausgabe.
 
 ### 1 Lautsprecher
 
-Eine Vorlage wählen (Stereo, Quadrofonie, 5.1, 7.1.4, Ring, Kuppel, Würfel, Donut) oder Lautsprecher frei setzen und ziehen. Für jeden Lautsprecher lassen sich Name, Ausgang am Audio-Interface, Position, Ausrichtung und Pegel einstellen. In der Seitenleiste wird jeder Lautsprecher über ⋯ oder Rechtsklick umbenannt, dupliziert, als Subwoofer markiert, abgeschaltet oder entfernt, *+ Lautsprecher hinzufügen* setzt einen weiteren auf den Kreis. Die 3D-Ansicht zeigt jeden Lautsprecher als Box, die in ihre Abstrahlrichtung zeigt. Raumklang prüft das Layout und sagt in Klartext, ob es passt und welches Verfahren es nimmt. *Laufzeit und Pegel ausgleichen* gleicht Laufzeit und Pegel an, wenn Lautsprecher unterschiedlich weit weg stehen.
+Eine Vorlage wählen (Stereo, Quadrofonie, 5.1, 7.1.4, Ring, Kuppel, Würfel, Donut) oder Lautsprecher frei setzen und ziehen. Für jeden Lautsprecher lassen sich Name, Ausgang am Audio-Interface, Position, Ausrichtung und Pegel einstellen. M und S in der Seitenleiste schalten einzelne Lautsprecher stumm oder solo, zum Abhören einzelner Lautsprecher. Das Panning bleibt dabei unverändert. In der Seitenleiste wird jeder Lautsprecher über ⋯ oder Rechtsklick umbenannt, dupliziert, als Subwoofer markiert, abgeschaltet oder entfernt, *+ Lautsprecher hinzufügen* setzt einen weiteren auf den Kreis. Die 3D-Ansicht zeigt jeden Lautsprecher als Box, die in ihre Abstrahlrichtung zeigt. Raumklang prüft das Layout und sagt in Klartext, ob es passt und welches Verfahren es nimmt. *Laufzeit und Pegel ausgleichen* gleicht Laufzeit und Pegel an, wenn Lautsprecher unterschiedlich weit weg stehen.
 
 ### 2 Quellen
 
@@ -51,7 +51,7 @@ Hall mit Raumtypen (Studio, Kammer, Saal, Kirche, Platte), wählbar links in der
 
 ### 4 Ausgabe
 
-Audiogerät, Abtastrate und Puffer, Master-Pegel, *Lautsprecher einzeln anspielen* zum Prüfen der Verkabelung und das Routing der Lautsprecher auf die Ausgänge. Vor dem Limiter liegt ein 3D-Kompressor: Er regelt alle Lautsprecher gemeinsam, damit die räumliche Abbildung erhalten bleibt.
+Audiogerät, Abtastrate und Puffer, Master-Pegel, *Lautsprecher einzeln anspielen* zum Prüfen der Verkabelung und das Routing der Lautsprecher auf die Ausgänge. Vor dem Limiter liegt ein 3D-Kompressor: Er regelt alle Lautsprecher gemeinsam, damit die räumliche Abbildung erhalten bleibt. Wird das Audio-Interface ab- und wieder angesteckt, öffnet die App es von selbst neu.
 
 Unter *Hören über* stehen drei Wege. *Lautsprecher* gibt jedem Lautsprecher seinen Ausgang am Audio-Interface. *Kopfhörer, Anlage* rechnet die eingerichteten Lautsprecher binaural in den Kopfhörer, jeden aus seiner Richtung, etwa um einen Mix für die Anlage ohne Lautsprecher vorzubereiten. *Kopfhörer, frei* rechnet die Quellen direkt binaural um den Kopf, unabhängig vom Layout. Für beide Kopfhörer-Wege lässt sich unter *HRTF* das eingebaute Kopfmodell oder eine SOFA-Datei mit gemessenen Kopfübertragungsfunktionen wählen.
 

@@ -313,6 +313,16 @@ MainComponent::MainComponent()
         else selectSource(row);
     };
     sidebar_.onToggle = [this](int row, int which) {
+        if ((step_ == StepSpeakers || step_ == StepOutput) && row >= 0 && row < (int)scene_.layout.speakers.size()) {
+            auto& sp = scene_.layout.speakers[(size_t)row];
+            if (which == 0) sp.mute = !sp.mute;
+            else sp.solo = !sp.solo;
+            applyScene(false);
+            commit();
+            refreshSidebar();
+            showStage();
+            return;
+        }
         if (step_ != StepSources || row < 0) return;
         if (row >= (int)scene_.sources.size()) { // a DAW track: the plugin owns mute and solo
             const int j = row - (int)scene_.sources.size();
@@ -553,6 +563,10 @@ void MainComponent::applyScene(bool structural) {
             c.active = false;
             host_.testSignal[(size_t)i].store(0);
         }
+    }
+    {
+        const auto off = rk::Engine::silencedSpeakers(scene_.layout);
+        for (int m = 0; m < rk::kMaxSpeakers; ++m) host_.engine.setSpeakerSilenced(m, m < (int)off.size() && off[(size_t)m]);
     }
     host_.engine.setReverb(scene_.reverb);
     host_.engine.reverbWetDb = scene_.reverbWetDb;
@@ -833,6 +847,7 @@ void MainComponent::refreshSidebar() {
     std::vector<rkui::SidebarList::Row> rows;
     if (step_ == StepSpeakers || step_ == StepOutput) {
         const int outs = host_.numDeviceOutputs();
+        const auto silenced = rk::Engine::silencedSpeakers(scene_.layout);
         for (int m = 0; m < (int)scene_.layout.speakers.size(); ++m) {
             const auto& sp = scene_.layout.speakers[(size_t)m];
             rkui::SidebarList::Row r;
@@ -848,6 +863,11 @@ void MainComponent::refreshSidebar() {
             r.dim = !sp.enabled || (!scene_.headphones && (o < 0 || o >= outs));
             r.check = !r.dim && r.trailing.isEmpty();
             r.menu = !calibrating_;
+            // Mute and solo for listening to single speakers (not while measuring).
+            r.toggles = !calibrating_;
+            r.mute = sp.mute;
+            r.solo = sp.solo;
+            if (!calibrating_ && silenced[(size_t)m]) { r.dim = true; r.check = false; }
             if (!scene_.headphones && (o < 0 || o >= outs)) r.subtitle = tr("Kein Ausgang") + ", " + rkui::num(p.azimuthDeg, 0) + degree();
             if (calibrating_) {
                 r.subtitle = calibrationSubtitle(m);
@@ -1322,6 +1342,7 @@ void MainComponent::addDeviceRows() {
         if (!host_.inputsEnabled()) setup.inputDeviceName = {};
         if (setup.inputDeviceName.isNotEmpty()) setup.inputChannels.setRange(0, AudioHost::kMaxDeviceInputs, true);
         deviceError_ = host_.devices.setAudioDeviceSetup(setup, true);
+        if (deviceError_.isEmpty()) host_.rememberSetup();
         if (auto xml = host_.devices.createStateXml()) settings_->setValue("audioDevice", xml.get());
         later();
     };
@@ -1334,6 +1355,7 @@ void MainComponent::addDeviceRows() {
         row->box().setSelectedItemIndex(names.indexOf(dm.getCurrentAudioDeviceType()), juce::dontSendNotification);
         row->onChange = [this, names, later](int i) {
             host_.devices.setCurrentAudioDeviceType(names[i], true);
+            host_.rememberSetup();
             deviceError_.clear();
             later();
         };
@@ -2075,6 +2097,13 @@ void MainComponent::timerCallback() {
     if (fading_) stepSnapshotFade(now);
     if (now - deviceSummaryAt_ > 1000.0) {
         deviceSummaryAt_ = now;
+        // Interface unplugged and plugged in again: open it anew, no reselecting needed.
+        if (host_.maintain()) {
+            deviceError_.clear();
+            statusText_.clear(); // an error from the unplugging no longer applies
+            if (step_ == StepOutput) rebuildInspector();
+            repaint();
+        }
         const juce::String d = host_.deviceSummary();
         if (d != deviceSummary_) {
             deviceSummary_ = d;

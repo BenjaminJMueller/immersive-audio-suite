@@ -36,7 +36,59 @@ juce::String AudioHost::start(const juce::XmlElement* savedState, bool withInput
         err = devices.initialise(0, rk::kMaxSpeakers, nullptr, true);
     }
     devices.addAudioCallback(this);
+    rememberSetup();
     return err;
+}
+
+void AudioHost::rememberSetup() {
+    if (devices.getCurrentAudioDevice() == nullptr) return;
+    wanted_ = devices.getAudioDeviceSetup();
+    wantedType_ = devices.getCurrentAudioDeviceType();
+    aliveAt_ = juce::Time::getMillisecondCounterHiRes();
+}
+
+bool AudioHost::maintain() {
+    if (simulating() || wanted_.outputDeviceName.isEmpty()) return false;
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    const uint64_t n = callbacks_.load(std::memory_order_relaxed);
+    auto* dev = devices.getCurrentAudioDevice();
+    const bool onWanted = dev != nullptr && dev->getName() == wanted_.outputDeviceName;
+    if (onWanted && n != seenCallbacks_) {
+        seenCallbacks_ = n;
+        aliveAt_ = now;
+        reopenTries_ = 0;
+        return false;
+    }
+    seenCallbacks_ = n;
+    // Wait a moment: a device that is just starting, or a short hiccup, is not dead yet.
+    if (onWanted && now - aliveAt_ < 1500.0) return false;
+    // Every 2 s at first; a device that keeps failing is tried only every 10 s.
+    if (now - reopenAt_ < (reopenTries_ < 3 ? 2000.0 : 10000.0)) return false;
+    reopenAt_ = now;
+    ++reopenTries_;
+
+    juce::AudioIODeviceType* type = nullptr;
+    for (auto* t : devices.getAvailableDeviceTypes())
+        if (t->getTypeName() == wantedType_) type = t;
+    if (type == nullptr) return false;
+    type->scanForDevices(); // a replugged interface gets a new system id
+    if (!type->getDeviceNames(false).contains(wanted_.outputDeviceName)) return false; // still unplugged
+
+    auto setup = wanted_;
+    if (setup.inputDeviceName.isNotEmpty() && !type->getDeviceNames(true).contains(setup.inputDeviceName)) {
+        setup.inputDeviceName = {};
+        setup.inputChannels.clear();
+    }
+    devices.closeAudioDevice();
+    if (devices.getCurrentAudioDeviceType() != wantedType_) devices.setCurrentAudioDeviceType(wantedType_, false);
+    const juce::String err = devices.setAudioDeviceSetup(setup, true);
+    if (err.isNotEmpty()) {
+        const juce::ScopedLock sl(errorLock_);
+        error_ = err;
+        return false;
+    }
+    aliveAt_ = now;
+    return true;
 }
 
 juce::String AudioHost::setInputsEnabled(bool on) {
@@ -63,6 +115,7 @@ juce::String AudioHost::setInputsEnabled(bool on) {
     }
     const juce::String err = devices.setAudioDeviceSetup(setup, true);
     inputsEnabled_ = on && err.isEmpty();
+    if (err.isEmpty()) rememberSetup();
     return err;
 }
 
@@ -237,6 +290,7 @@ void AudioHost::generate(int s, int type, float* out, int n) noexcept {
 void AudioHost::audioDeviceIOCallbackWithContext(const float* const* inputs, int numInputs, float* const* outputs,
                                                  int numOutputs, int numSamples,
                                                  const juce::AudioIODeviceCallbackContext&) {
+    callbacks_.fetch_add(1, std::memory_order_relaxed);
     const float* in[kTotalInputs];
     float* out[rk::kMaxSpeakers];
     numOutputs = juce::jlimit(0, rk::kMaxSpeakers, numOutputs);
