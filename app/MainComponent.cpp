@@ -1322,6 +1322,7 @@ void MainComponent::addDeviceRows() {
         if (!host_.inputsEnabled()) setup.inputDeviceName = {};
         if (setup.inputDeviceName.isNotEmpty()) setup.inputChannels.setRange(0, AudioHost::kMaxDeviceInputs, true);
         deviceError_ = host_.devices.setAudioDeviceSetup(setup, true);
+        if (deviceError_.isEmpty()) host_.rememberSetup();
         if (auto xml = host_.devices.createStateXml()) settings_->setValue("audioDevice", xml.get());
         later();
     };
@@ -1334,6 +1335,7 @@ void MainComponent::addDeviceRows() {
         row->box().setSelectedItemIndex(names.indexOf(dm.getCurrentAudioDeviceType()), juce::dontSendNotification);
         row->onChange = [this, names, later](int i) {
             host_.devices.setCurrentAudioDeviceType(names[i], true);
+            host_.rememberSetup();
             deviceError_.clear();
             later();
         };
@@ -2075,6 +2077,13 @@ void MainComponent::timerCallback() {
     if (fading_) stepSnapshotFade(now);
     if (now - deviceSummaryAt_ > 1000.0) {
         deviceSummaryAt_ = now;
+        // Interface unplugged and plugged in again: open it anew, no reselecting needed.
+        if (host_.maintain()) {
+            deviceError_.clear();
+            statusText_.clear(); // an error from the unplugging no longer applies
+            if (step_ == StepOutput) rebuildInspector();
+            repaint();
+        }
         const juce::String d = host_.deviceSummary();
         if (d != deviceSummary_) {
             deviceSummary_ = d;
