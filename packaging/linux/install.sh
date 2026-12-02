@@ -40,3 +40,7 @@ DESKTOP
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$MENU" >/dev/null 2>&1 || true
 echo "Raumklang ist installiert: im Anwendungsmenü oder mit dem Befehl raumklang."
 echo "Die Plugins liegen in $VST. DAW bitte neu starten."
+case ":$PATH:" in
+    *":$BIN:"*) ;;
+    *) echo "Hinweis: $BIN steht nicht im PATH. Im Terminal startet Raumklang dann mit $APP/Raumklang." ;;
+esac
