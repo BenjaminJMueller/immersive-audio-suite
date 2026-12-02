@@ -23,6 +23,7 @@ if(RK_BUILD_TESTS)
         test_stress.cpp
         test_speaker_processor.cpp
         test_bridge.cpp
+        test_mackie.cpp
         test_calibration.cpp)
     target_link_libraries(rk_tests PRIVATE rk::core doctest::doctest)
     if(NOT MSVC)

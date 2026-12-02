@@ -498,6 +498,7 @@ MainComponent::MainComponent()
    #endif
     rkapp::keepAudioResponsive();
     rkui::setOnScreenCheck(&rkapp::windowOnScreen);
+    dawControl_.start();
     startTimerHz(30);
 }
 
@@ -747,7 +748,8 @@ juce::String MainComponent::sourceSubtitle(int i) const {
 rkui::Scene MainComponent::stageScene() const {
     if (dawTracks_.empty()) return scene_;
     rkui::Scene s = scene_;
-    for (const auto& t : dawTracks_) {
+    for (int j = 0; j < (int)dawTracks_.size(); ++j) {
+        const auto& t = dawTracks_[(size_t)j];
         const auto p = host_.bridgeParams(t.slot);
         rkui::SourceInfo info;
         info.name = juce::String::fromUTF8(t.name.c_str());
@@ -755,8 +757,8 @@ rkui::Scene MainComponent::stageScene() const {
         const auto& mv = dawMoves_[(size_t)juce::jlimit(0, rk::bridge::kSlots - 1, t.slot)];
         if (juce::Time::getMillisecondCounterHiRes() < mv.until) info.position = mv.position;
         info.spread = juce::jlimit(0.0f, 1.0f, p.spread + (t.channels == 2 ? p.stereoWidthDeg / 360.0f : 0.0f));
-        info.mute = !t.sending || t.sampleRateMismatch || t.params.mute;
-        info.solo = t.params.solo;
+        info.mute = !t.sending || t.sampleRateMismatch || dawTrackMuted(j);
+        info.solo = dawTrackSoloed(j);
         s.sources.push_back(info);
     }
     return s;
@@ -769,6 +771,18 @@ void MainComponent::showStage() {
     if (calibrating_ && proposal_) s.layout = rkui::applyProposal(scene_.layout, *proposal_, proposalOpts_);
     stage_.setScene(s);
     updateCalibrationOverlay();
+}
+
+bool MainComponent::dawTrackMuted(int j) const {
+    if (j < 0 || j >= (int)dawTracks_.size()) return false;
+    const bool host = j < (int)dawHost_.size() && dawHost_[(size_t)j].known && dawHost_[(size_t)j].mute;
+    return dawTracks_[(size_t)j].params.mute || host;
+}
+
+bool MainComponent::dawTrackSoloed(int j) const {
+    if (j < 0 || j >= (int)dawTracks_.size()) return false;
+    const bool host = j < (int)dawHost_.size() && dawHost_[(size_t)j].known && dawHost_[(size_t)j].solo;
+    return dawTracks_[(size_t)j].params.solo || host;
 }
 
 int MainComponent::dawTrackLevelIndex(int track) const {
@@ -784,10 +798,27 @@ void MainComponent::scanDaw() {
         const juce::String n = juce::String::fromUTF8(t.name.c_str()).trim();
         if (rkui::isPlaceholderTrackName(n)) t.name = (tr("DAW-Spur") + " " + juce::String(t.slot + 1)).toStdString();
     }
+    // Mute and solo of the DAW's own buttons, found by track name among the channels the DAW
+    // shows on its control surface. The audio thread adds them to the plugin's M and S.
+    std::vector<std::string> names;
+    for (const auto& t : tracks) names.push_back(t.name);
+    auto host = dawControl_.active() ? dawControl_.resolve(names) : std::vector<rk::mackie::TrackState>(tracks.size());
+    std::array<bool, rk::bridge::kSlots> seen{};
+    for (size_t j = 0; j < tracks.size(); ++j) {
+        const int slot = tracks[j].slot;
+        if (slot < 0 || slot >= rk::bridge::kSlots) continue;
+        seen[(size_t)slot] = true;
+        host_.setDawMuteSolo(slot, host[j].known && host[j].mute, host[j].known && host[j].solo);
+    }
+    for (int k = 0; k < rk::bridge::kSlots; ++k)
+        if (!seen[(size_t)k]) host_.setDawMuteSolo(k, false, false);
     juce::String key;
-    for (const auto& t : tracks)
+    for (size_t j = 0; j < tracks.size(); ++j) {
+        const auto& t = tracks[j];
         key << t.slot << ':' << juce::String::fromUTF8(t.name.c_str()) << ':' << t.channels << ':' << (int)t.sending << ':'
-            << (int)t.sampleRateMismatch << ':' << (int)t.params.mute << (int)t.params.solo << ';';
+            << (int)t.sampleRateMismatch << ':' << (int)t.params.mute << (int)t.params.solo << (int)host[j].mute << (int)host[j].solo << ';';
+    }
+    dawHost_ = std::move(host);
     if (key == dawKey_) return;
     const bool hadSelection = selSource_ >= (int)scene_.sources.size();
     int selectedSlot = -1;
@@ -935,7 +966,11 @@ void MainComponent::refreshSidebar() {
         sidebar_.setSelected(match >= 0 ? match : (int)presets.size());
     } else {
         const bool anySolo = std::any_of(scene_.sources.begin(), scene_.sources.end(), [](const rkui::SourceInfo& x) { return x.solo; }) ||
-                             std::any_of(dawTracks_.begin(), dawTracks_.end(), [](const rk::bridge::TrackInfo& t) { return t.params.solo; });
+                             [this] {
+                                 for (int j = 0; j < (int)dawTracks_.size(); ++j)
+                                     if (dawTrackSoloed(j)) return true;
+                                 return false;
+                             }();
         for (int i = 0; i < (int)scene_.sources.size(); ++i) {
             const auto& s = scene_.sources[(size_t)i];
             rkui::SidebarList::Row r;
@@ -968,9 +1003,9 @@ void MainComponent::refreshSidebar() {
             else r.subtitle = kind + ", " + rkui::num(p.azimuthDeg, 0) + degree() + ", " + rkui::num(p.distance, 1) + " m";
             r.trailing = "DAW";
             r.toggles = step_ == StepSources;
-            r.mute = t.params.mute;
-            r.solo = t.params.solo;
-            r.dim = !t.sending || t.sampleRateMismatch || t.params.mute || (anySolo && !t.params.solo);
+            r.mute = dawTrackMuted(j);
+            r.solo = dawTrackSoloed(j);
+            r.dim = !t.sending || t.sampleRateMismatch || r.mute || (anySolo && !r.solo);
             rows.push_back(r);
         }
         sidebar_.setRows(rows);

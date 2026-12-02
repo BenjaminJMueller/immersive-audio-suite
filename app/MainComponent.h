@@ -6,6 +6,7 @@
 #pragma once
 
 #include "AudioHost.h"
+#include "DawControl.h"
 #include "Updater.h"
 #include "Calibration.h"
 
@@ -81,6 +82,9 @@ private:
     void buildDawTrackPage(int track);
     void refreshDawValues();
     void scanDaw();
+    /// Mute and solo of DAW track `j`: the plugin's own M and S, or the DAW's buttons (Mackie Control).
+    bool dawTrackMuted(int j) const;
+    bool dawTrackSoloed(int j) const;
     /// The scene plus the DAW tracks (locked, after the scene's own sources) for the stage.
     rkui::Scene stageScene() const;
     void showStage();
@@ -200,6 +204,8 @@ private:
     juce::String deviceError_;
     std::vector<rk::bridge::TrackInfo> dawTracks_; // tracks from "Raumklang Quelle" in the DAW
     juce::String dawKey_;
+    DawControl dawControl_;                        // the DAW's own mute and solo, as a control surface
+    std::vector<rk::mackie::TrackState> dawHost_; // per entry of dawTracks_
     double lastDawScan_ = 0.0;
     int dawPageTrack_ = -1;                       // DAW track the inspector shows, -1 none
     std::array<rkui::ParamSlider*, 3> posSliders_{}; // azimuth, elevation, distance of the selected source (owned by inspector_)

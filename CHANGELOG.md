@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Stumm und Solo aus Logic: Die App meldet sich bei der DAW als Mackie Control mit Erweiterungen an (MIDI-Ports *Raumklang 1* bis *Raumklang 4*, 32 Kanäle) und liest daraus Stumm und Solo jeder Spur. Die Zuordnung zu den Spuren mit Raumklang Quelle läuft über den Namen, auch wenn die DAW ihn für die Anzeige kürzt. Einmal in Logic unter Bedienoberflächen eingerichtet, wirken die Tasten der DAW direkt in der App, in der Standardeinstellung von Logic, ohne „CPU-sparend“. Die Tasten M und S im Plugin gelten weiterhin zusätzlich.
 - ASIO unter Windows: Unter Ausgabe → Treiber steht jetzt ASIO zur Wahl. Mehrkanal-Interfaces wie ein RME MADIface zeigen dann jeden Kanal einzeln statt der Stereopaare der WDM-Geräte. Beim ersten Start wählt Raumklang den ASIO-Treiber eines Interfaces selbst, das Routing zeigt die Kanalnamen des Treibers, und das Einstellungsfenster des Treibers (Puffergröße, Clock) lässt sich direkt öffnen.
 - Setup für Windows: Raumklang-…-Windows-Setup.exe installiert App und VST3-Plugins, legt einen Eintrag im Startmenü an und lässt sich unter Einstellungen → Apps entfernen. Updates aus der App laufen über dasselbe Setup.
 - Fenster unter Windows: Das Fenster passt immer auf den Bildschirm, auch bei 125 oder 150 % Skalierung, sodass Titelleiste und Schließen-Button sichtbar bleiben. Position und Größe bleiben zwischen den Starts erhalten, und die Titelleiste folgt dem dunklen oder hellen Erscheinungsbild.
