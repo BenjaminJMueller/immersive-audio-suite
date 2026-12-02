@@ -331,10 +331,16 @@ void Engine::processChunk(const float* const* inputs, int numInputs, float* cons
     if (fade_ == Fade::Running && runtime_.hasPending()) {
         Runtime* old = runtime_.current();
         if (old != nullptr && pendingKey_.load(std::memory_order_acquire) == old->structureKey) {
-            if (runtime_.acquire()) {
+            bool sameStructure = false;
+            // The delay lines move over inside the handover: after it the old runtime is
+            // retired and the control thread may free it at any moment.
+            const bool switched = runtime_.acquire([&sameStructure](Runtime* from, Runtime* to) noexcept {
+                sameStructure = from != nullptr && to->structureKey == from->structureKey;
+                if (sameStructure) std::swap(to->delays, from->delays); // pointer swap, no allocation
+            });
+            if (switched) {
                 Runtime* next = runtime_.current();
-                if (next->structureKey == old->structureKey) {
-                    std::swap(next->delays, old->delays); // pointer swap, no allocation
+                if (sameStructure) {
                     for (auto& st : state_) st.seenVersion = 0xffffffffu;
                 } else { // published again in between with another structure: hard switch
                     resetSourceState();

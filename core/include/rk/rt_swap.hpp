@@ -43,9 +43,19 @@ public:
 
     /// Audio thread. Takes the pending object if possible. Returns true if it switched.
     bool acquire() noexcept {
+        return acquire([](T*, T*) noexcept {});
+    }
+
+    /// Audio thread. Like acquire(), but calls `handover(old, next)` while the old object
+    /// still belongs to the audio thread, before it is parked for deletion. Anything the
+    /// audio thread wants to take over from the old object must happen in there: once it
+    /// is retired, the control thread may free it at any moment.
+    template <typename F>
+    bool acquire(F&& handover) noexcept {
         if (retired_.load(std::memory_order_acquire) != nullptr) return false;
         T* next = pending_.exchange(nullptr, std::memory_order_acq_rel);
         if (next == nullptr) return false;
+        handover(current_, next);
         retired_.store(current_, std::memory_order_release);
         current_ = next;
         return true;
