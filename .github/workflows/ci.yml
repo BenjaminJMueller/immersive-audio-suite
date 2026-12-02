@@ -235,7 +235,8 @@ jobs:
   # top of the README); a tag v* also creates a fixed release with that version.
   release:
     needs: [core, build]
-    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    # Only main and version tags publish; a manual run on another branch just builds and tests.
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-24.04
     permissions:
       contents: write
