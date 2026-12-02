@@ -122,7 +122,8 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
     inputCopy_.assign(static_cast<size_t>(kMaxInputs) * mb, 0.0f);
     mix_.assign(static_cast<size_t>(kMaxSpeakers) * mb, 0.0f);
     reverbBus_.assign(mb, 0.0f);
-    subBus_.assign(mb, 0.0f);
+    lfeBus_.assign(mb, 0.0f);
+    bassBus_.assign(mb, 0.0f);
     srcTmp_.assign(mb, 0.0f);
     outTmp_.assign(2 * mb, 0.0f);
     directTmp_.assign(mb, 0.0f);
@@ -138,7 +139,10 @@ void Engine::prepare(double sampleRate, int maxBlockSize) {
     reverbSeen_ = reverbVersion_.load();
     for (auto& l : limiter_) l.prepare(sampleRate_);
     compressor_.prepare(sampleRate_);
-    std::memset(subLp_, 0, sizeof(subLp_));
+    resetBassFilters();
+    lfeLp_ = Lr4State{};
+    bmCur_ = 0.0f;
+    lfeHold_ = 0;
     masterCur_ = dbToGain(masterGainDb.load());
     wetCur_ = 0.0f;
     fade_ = Fade::In;
@@ -234,10 +238,12 @@ void Engine::resetSourceState() noexcept {
         st.dirState = 0.0f;
         st.dopplerSlot = -1;
         st.sendCur = 0.0f;
-        st.subCur = 0.0f;
+        st.lfeCur = 0.0f;
         st.hadSignal = false;
     }
     dopplerUsed_.fill(false);
+    resetBassFilters();
+    lfeLp_ = Lr4State{};
     for (auto& l : limiter_) l.reset();
     compressor_.reset();
 }
@@ -248,23 +254,51 @@ inline void storeMax(std::atomic<float>& a, float v) noexcept {
     if (v > a.load(std::memory_order_relaxed)) a.store(v, std::memory_order_relaxed);
 }
 
-// 2nd-order Butterworth low-pass (RBJ cookbook), direct form I with external state.
-struct Biquad {
-    float b0, b1, b2, a1, a2;
+// 2nd order Butterworth (RBJ cookbook) in double precision, Direct Form II transposed: at 40 Hz and
+// high sample rates the poles sit very close to 1, where float state gets noisy.
+struct BiquadD {
+    double b0, b1, b2, a1, a2;
 };
 
-Biquad lowpass(double sr, double fc) {
+BiquadD lowpassD(double sr, double fc) {
     const double w = 2.0 * 3.14159265358979323846 * fc / sr;
-    const double q = 0.7071067811865476;
-    const double alpha = std::sin(w) / (2.0 * q);
+    const double alpha = std::sin(w) / (2.0 * 0.7071067811865476);
     const double c = std::cos(w);
     const double a0 = 1.0 + alpha;
-    return {static_cast<float>((1.0 - c) / 2.0 / a0), static_cast<float>((1.0 - c) / a0),
-            static_cast<float>((1.0 - c) / 2.0 / a0), static_cast<float>(-2.0 * c / a0),
-            static_cast<float>((1.0 - alpha) / a0)};
+    return {(1.0 - c) / 2.0 / a0, (1.0 - c) / a0, (1.0 - c) / 2.0 / a0, -2.0 * c / a0, (1.0 - alpha) / a0};
+}
+
+BiquadD highpassD(double sr, double fc) {
+    const double w = 2.0 * 3.14159265358979323846 * fc / sr;
+    const double alpha = std::sin(w) / (2.0 * 0.7071067811865476);
+    const double c = std::cos(w);
+    const double a0 = 1.0 + alpha;
+    return {(1.0 + c) / 2.0 / a0, -(1.0 + c) / a0, (1.0 + c) / 2.0 / a0, -2.0 * c / a0, (1.0 - alpha) / a0};
+}
+
+/// 4th order Linkwitz-Riley: two identical Butterworth stages, in place.
+template <typename State>
+void lr4(State& st, const BiquadD& q, float* buf, int n) noexcept {
+    for (int stage = 0; stage < 2; ++stage) {
+        double z1 = st.z[stage][0], z2 = st.z[stage][1];
+        for (int i = 0; i < n; ++i) {
+            const double in = buf[i];
+            const double out = q.b0 * in + z1;
+            z1 = q.b1 * in - q.a1 * out + z2;
+            z2 = q.b2 * in - q.a2 * out;
+            buf[i] = static_cast<float>(out);
+        }
+        st.z[stage][0] = std::isfinite(z1) && std::fabs(z1) > 1.0e-20 ? z1 : 0.0;
+        st.z[stage][1] = std::isfinite(z2) && std::fabs(z2) > 1.0e-20 ? z2 : 0.0;
+    }
 }
 
 } // namespace
+
+void Engine::resetBassFilters() noexcept {
+    for (auto& f : mainHp_) f = Lr4State{};
+    bassLp_ = Lr4State{};
+}
 
 void Engine::process(const float* const* inputs, int numInputs, float* const* outputs, int numOutputs,
                      int numFrames) noexcept {
@@ -356,7 +390,7 @@ void Engine::processChunk(const float* const* inputs, int numInputs, float* cons
     // ---- 4. clear busses --------------------------------------------------------
     for (int m = 0; m < numSpk; ++m) std::fill(mixPtr_[static_cast<size_t>(m)], mixPtr_[static_cast<size_t>(m)] + n, 0.0f);
     std::fill(reverbBus_.begin(), reverbBus_.begin() + n, 0.0f);
-    std::fill(subBus_.begin(), subBus_.begin() + n, 0.0f);
+    std::fill(lfeBus_.begin(), lfeBus_.begin() + n, 0.0f);
 
     // ---- 5. sources --------------------------------------------------------------
     bool anySolo = false;
@@ -432,8 +466,9 @@ void Engine::processChunk(const float* const* inputs, int numInputs, float* cons
         }
 
         const float sendTarget = srcGain * dbToGain(safeClamp(c.reverbSendDb.load(std::memory_order_relaxed), -80.0f, 6.0f, -12.0f));
-        const float subTarget = srcGain * st.distanceGain;
-        bool silent = !on && st.rampLeft == 0 && st.sendCur == 0.0f && st.subCur == 0.0f;
+        const float lfeDb = safeClamp(c.subSendDb.load(std::memory_order_relaxed), -80.0f, 10.0f, -80.0f);
+        const float lfeTarget = lfeDb <= -79.9f ? 0.0f : srcGain * dbToGain(lfeDb);
+        bool silent = !on && st.rampLeft == 0 && st.sendCur == 0.0f && st.lfeCur == 0.0f;
         if (silent) {
             for (int m = 0; m < numSpk && silent; ++m) silent = st.cur[static_cast<size_t>(m)] == 0.0f;
         }
@@ -542,18 +577,24 @@ void Engine::processChunk(const float* const* inputs, int numInputs, float* cons
         }
         st.rampLeft = std::max(0, st.rampLeft - n);
 
-        // Reverb send and LFE bus, linearly ramped over the chunk.
+        // Reverb send and LFE send, linearly ramped over the chunk.
         const float sendStep = (sendTarget - st.sendCur) * invN;
-        const float subStep = (subTarget - st.subCur) * invN;
-        float sg = st.sendCur, bg = st.subCur;
+        float sg = st.sendCur;
         for (int i = 0; i < n; ++i) {
             sg += sendStep;
-            bg += subStep;
             reverbBus_[static_cast<size_t>(i)] += x[i] * sg;
-            subBus_[static_cast<size_t>(i)] += x[i] * bg;
         }
         st.sendCur = sendTarget;
-        st.subCur = subTarget;
+        if (lfeTarget != 0.0f || st.lfeCur != 0.0f) {
+            const float lfeStep = (lfeTarget - st.lfeCur) * invN;
+            float lg = st.lfeCur;
+            for (int i = 0; i < n; ++i) {
+                lg += lfeStep;
+                lfeBus_[static_cast<size_t>(i)] += x[i] * lg;
+            }
+            st.lfeCur = lfeTarget;
+            lfeHold_ = static_cast<int>(0.2 * sampleRate_); // let the low-pass ring out
+        }
     }
 
     // ---- 6. reverb into the main speakers ---------------------------------------
@@ -577,26 +618,70 @@ void Engine::processChunk(const float* const* inputs, int numInputs, float* cons
         if (numMain > 0) reverb_.process(reverbBus_.data(), mainPtr, numMain, n, norm);
     }
 
-    // ---- 7. subwoofers: 4th order Linkwitz-Riley low-pass at 100 Hz --------------
-    if (!rt->subs.empty()) {
-        const Biquad bq = lowpass(sampleRate_, 100.0);
-        for (int stage = 0; stage < 2; ++stage) {
-            float z1 = subLp_[stage][0], z2 = subLp_[stage][1];
-            for (int i = 0; i < n; ++i) {
-                const float in = subBus_[static_cast<size_t>(i)];
-                const float out = bq.b0 * in + z1;
-                z1 = bq.b1 * in - bq.a1 * out + z2;
-                z2 = bq.b2 * in - bq.a2 * out;
-                subBus_[static_cast<size_t>(i)] = out;
+    // ---- 7. bass management and LFE ------------------------------------------------
+    {
+        const bool hasSubs = !rt->subs.empty();
+        const bool lfeActive = lfeHold_ > 0;
+        lfeHold_ = std::max(0, lfeHold_ - n);
+        if (lfeActive) lr4(lfeLp_, lowpassD(sampleRate_, kLfeLowpassHz), lfeBus_.data(), n);
+        else lfeLp_ = Lr4State{};
+
+        // Blend towards on/off over about 20 ms, so switching never clicks.
+        const float bmTarget = hasSubs && !rt->headphones && bassManagement.load(std::memory_order_relaxed) ? 1.0f : 0.0f;
+        const float maxMove = static_cast<float>(n) / std::max(1.0f, static_cast<float>(0.02 * sampleRate_));
+        const float bmFrom = bmCur_;
+        const float bmTo = bmFrom + std::clamp(bmTarget - bmFrom, -maxMove, maxMove);
+        bmCur_ = bmTo;
+        const bool bmRuns = hasSubs && (bmFrom > 0.0f || bmTo > 0.0f);
+
+        if (bmRuns) {
+            const double fc = safeClamp(crossoverHz.load(std::memory_order_relaxed), 40.0f, 200.0f, 80.0f);
+            const BiquadD lp = lowpassD(sampleRate_, fc);
+            const BiquadD hp = highpassD(sampleRate_, fc);
+            float* bass = bassBus_.data();
+            std::fill(bass, bass + n, 0.0f);
+            float* hpBuf = directTmp_.data();
+            const float bStep = (bmTo - bmFrom) * invN;
+            for (int m : rt->mains) {
+                float* buf = mixPtr_[static_cast<size_t>(m)];
+                for (int i = 0; i < n; ++i) bass[i] += buf[i];
+                std::memcpy(hpBuf, buf, sizeof(float) * static_cast<size_t>(n));
+                lr4(mainHp_[static_cast<size_t>(m)], hp, hpBuf, n);
+                float b = bmFrom;
+                for (int i = 0; i < n; ++i) {
+                    b += bStep;
+                    buf[i] += b * (hpBuf[i] - buf[i]);
+                }
             }
-            subLp_[stage][0] = sanitizeSample(z1);
-            subLp_[stage][1] = sanitizeSample(z2);
+            lr4(bassLp_, lp, bass, n);
+            float b = bmFrom;
+            for (int i = 0; i < n; ++i) {
+                b += bStep;
+                bass[i] *= b;
+            }
+        } else if (bmFrom <= 0.0f && bmTo <= 0.0f) {
+            resetBassFilters();
         }
-        const float g = dbToGain(safeClamp(subLevelDb.load(std::memory_order_relaxed), -80.0f, 12.0f, -6.0f)) /
-                        std::sqrt(static_cast<float>(rt->subs.size()));
-        for (int m : rt->subs) {
-            float* out = mixPtr_[static_cast<size_t>(m)];
-            for (int i = 0; i < n; ++i) out[i] += subBus_[static_cast<size_t>(i)] * g;
+
+        if (hasSubs && (bmRuns || lfeActive)) {
+            // The subwoofers play together (coherent at these frequencies), so each gets 1/n.
+            const float g = dbToGain(safeClamp(subLevelDb.load(std::memory_order_relaxed), -80.0f, 12.0f, 0.0f)) /
+                            static_cast<float>(rt->subs.size());
+            const float* bass = bassBus_.data();
+            const float* lfe = lfeBus_.data();
+            for (int m : rt->subs) {
+                float* out = mixPtr_[static_cast<size_t>(m)];
+                if (bmRuns) for (int i = 0; i < n; ++i) out[i] += bass[i] * g;
+                if (lfeActive) for (int i = 0; i < n; ++i) out[i] += lfe[i] * g;
+            }
+        } else if (!hasSubs && lfeActive && !rt->mains.empty()) {
+            // No subwoofer: the LFE goes to the main speakers instead of getting lost.
+            const float g = 1.0f / std::sqrt(static_cast<float>(rt->mains.size()));
+            const float* lfe = lfeBus_.data();
+            for (int m : rt->mains) {
+                float* out = mixPtr_[static_cast<size_t>(m)];
+                for (int i = 0; i < n; ++i) out[i] += lfe[i] * g;
+            }
         }
     }
 

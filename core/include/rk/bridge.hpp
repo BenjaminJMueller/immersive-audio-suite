@@ -55,6 +55,8 @@ struct TrackParams {
     float reverbSendDb = -12.0f;
     float stereoWidthDeg = 60.0f; // angle between left and right of a stereo track
     float distanceAmount = 1.0f;  // 0..2
+    /// LFE send straight to the subwoofers, -80 = off. Travels in the extension block.
+    float subSendDb = -80.0f;
     /// Mute and solo as set in the plugin. They travel in the control block, so the
     /// audio block keeps its layout and older apps simply ignore them.
     bool mute = false;
@@ -78,7 +80,8 @@ struct MixChange {
     enum : uint32_t {
         Gain = 1u, Spread = 2u, ReverbSend = 4u, StereoWidth = 8u, DistanceAmount = 16u,
         Mute = 32u, Solo = 64u, // the new state is in `mute` / `solo`
-        All = 127u
+        SubSend = 512u,         // bits 128 and 256 carry the mute and solo state
+        All = 127u | 512u
     };
     uint32_t mask = 0;
     float gainDb = 0.0f;
@@ -86,12 +89,16 @@ struct MixChange {
     float reverbSendDb = -12.0f;
     float stereoWidthDeg = 60.0f;
     float distanceAmount = 1.0f;  // 0..2
+    float subSendDb = -80.0f;
     bool mute = false;
     bool solo = false;
 };
 
 // App -> plugin mix changes live in a second, small block named "<bridge name>-ctl". A
 // separate block keeps the layout of the audio block unchanged, so older plugins keep working.
+// Values added later (the sub send) live in a third block "<bridge name>-ext" with spare
+// room, for the same reason: a block's size can never change while any peer has it open.
+struct ExtShared;
 
 /// Read position of one drift-corrected ring reader (audio thread state).
 struct DriftState {
@@ -165,8 +172,10 @@ public:
 private:
     SharedMemory mem_;
     SharedMemory controlMem_;
+    SharedMemory extMem_;
     Shared* shared_ = nullptr;
     ControlShared* control_ = nullptr;
+    ExtShared* ext_ = nullptr;
     std::atomic<int> slot_{-1};
     uint64_t token_ = 0;
     uint32_t moveSeen_ = 0;
@@ -216,8 +225,10 @@ private:
     };
     SharedMemory mem_;
     SharedMemory controlMem_;
+    SharedMemory extMem_;
     Shared* shared_ = nullptr;
     ControlShared* control_ = nullptr;
+    ExtShared* ext_ = nullptr;
     double sampleRate_ = 48000.0;
     std::array<ReadState, kSlots> state_{};
     std::atomic<uint32_t> dropouts_{0};

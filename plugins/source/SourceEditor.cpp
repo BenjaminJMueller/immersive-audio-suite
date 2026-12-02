@@ -124,6 +124,12 @@ void SourceEditor::buildPage() {
     page_.add(std::make_unique<rkui::SectionHeader>(tr("Klang")), 26);
     addSlider("gain", tr("Pegel"), "dB", 1, 0, {});
     addSlider("spread", tr("Breite"), "%", 0, 0, L("Verteilt die Quelle auf mehr Lautsprecher", "Spreads the source over more speakers"));
+    {
+        auto& lfe = addSlider("subSend", L("Sub-Send", "Sub send"), "dB", 1, -80,
+                              L("Schickt die Spur zus\xc3\xa4tzlich direkt auf den Subwoofer (LFE, Tiefpass bei 120 Hz), unabh\xc3\xa4ngig von Position und Bassmanagement.",
+                                "Also sends the track straight to the subwoofer (LFE, low-pass at 120 Hz), independent of position and bass management."));
+        lfe.formatter = [](double v) { return v <= -79.9 ? juce::String::fromUTF8("\xe2\x88\x92\xe2\x88\x9e dB") : rkui::num(v, 1) + " dB"; };
+    }
 
     page_.add(std::make_unique<rkui::SectionHeader>(
                   tr("Raum"), L("Wie viel von dieser Spur in den Hall geht. Den Hall selbst stellst du in der Raumklang-App unter \xe2\x80\x9e" "3 Raum\xe2\x80\x9c ein.",

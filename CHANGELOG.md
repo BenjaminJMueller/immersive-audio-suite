@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Bassmanagement: Mit einem Subwoofer im Aufbau bekommen die Hauptlautsprecher einen Hochpass an der Trennfrequenz und der Subwoofer die Tiefen aller Hauptlautsprecher, auch die des Halls. Linkwitz-Riley 4. Ordnung, Trennfrequenz 40 bis 200 Hz (Standard 80 Hz) und Sub-Pegel im Schritt Ausgabe. Abschaltbar, dann laufen die Hauptlautsprecher im Vollbereich.
+- Sub-Send (LFE): Jede Quelle kann zusätzlich direkt auf den Subwoofer geschickt werden, mit Tiefpass bei 120 Hz und unabhängig von der Position. In der App unter Klang, im Plugin Raumklang Quelle als automatisierbarer Parameter. Ohne Subwoofer spielen ihn die Hauptlautsprecher.
 - Lautsprecher stumm und solo: In den Schritten Lautsprecher und Ausgabe hat jeder Lautsprecher in der Seitenleiste M und S. Stumm und Solo wirken nur auf den Ausgang, das Panning bleibt gleich, und das Umschalten blendet kurz, ohne Knacken.
 - Audio-Interface ab- und wieder angesteckt: Die App bemerkt, wenn das gewählte Interface keinen Ton mehr liefert oder zurück ist, und öffnet es von selbst neu. Ein anderes Gerät zu wählen und wieder zurück ist nicht mehr nötig.
 - Update auf dem Mac: Die App ersetzt sich jetzt selbst, bevor sie sich beendet, Die alte Version bleibt als Sicherung liegen, bis der Austausch fertig ist. Scheitert das Ersetzen, liegt die neue Version in *Downloads/Raumklang-Update*.

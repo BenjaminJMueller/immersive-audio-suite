@@ -551,6 +551,7 @@ void MainComponent::applyScene(bool structural) {
             c.gainDb = s.gainDb;
             c.spread = s.spread;
             c.reverbSendDb = s.reverbSendDb;
+            c.subSendDb = s.subSendDb;
             c.distanceAmount = s.distanceAmount;
             c.yawDeg = s.yawDeg;
             c.directivity = s.directivity;
@@ -574,6 +575,9 @@ void MainComponent::applyScene(bool structural) {
     host_.engine.limiterEnabled = scene_.limiter;
     host_.engine.limiterCeilingDb = scene_.limiterCeilingDb;
     host_.engine.limiterReleaseMs = scene_.limiterReleaseMs;
+    host_.engine.bassManagement = scene_.bassManagement;
+    host_.engine.crossoverHz = scene_.crossoverHz;
+    host_.engine.subLevelDb = scene_.subLevelDb;
     host_.engine.compressorEnabled = scene_.compressor;
     host_.engine.compressorThresholdDb = scene_.compThresholdDb;
     host_.engine.compressorRatio = scene_.compRatio;
@@ -813,7 +817,7 @@ void MainComponent::buildDawTrackPage(int j) {
         } else {
             // Level, spread and send: also taken over by the plugin, inside a gesture.
             sl->setTooltip(tr("Ändert den Wert im Plugin. Steht die Spur in der DAW auf Automation schreiben, wird die Änderung aufgenommen."));
-            const int index = (int)dawSliders_.size() - 3; // 0 level, 1 spread, 2 send
+            const int index = (int)dawSliders_.size() - 3; // 0 level, 1 spread, 2 reverb send, 3 sub send
             sl->onChange = [this, j, index](double v) { changeDawMix(j, index, (float)v); };
         }
         dawSliders_.push_back(sl);
@@ -825,6 +829,7 @@ void MainComponent::buildDawTrackPage(int j) {
     add(tr("Pegel"), -60, 12, "dB", 1);
     add(tr("Breite"), 0, 100, "%", 0);
     add(tr("Hall-Send"), -80, 6, "dB", 1);
+    add(tr("Sub-Send"), -80, 10, "dB", 1);
     if (dawSliders_.size() > 2) dawSliders_[2]->setSkewForCentre(5.0);
     refreshDawValues();
     inspector_.addDetails(tr("Ein Plugin „Raumklang Quelle“ pro Spur in der DAW. Steht sein Ziel auf „Automatisch“ oder „An die App“, spielt die App die Spur über ihr Audiogerät, die Spur in der DAW bleibt still.\n\n"
@@ -832,14 +837,14 @@ void MainComponent::buildDawTrackPage(int j) {
 }
 
 void MainComponent::refreshDawValues() {
-    if (dawPageTrack_ < 0 || dawPageTrack_ >= (int)dawTracks_.size() || dawSliders_.size() < 6) return;
+    if (dawPageTrack_ < 0 || dawPageTrack_ >= (int)dawTracks_.size() || dawSliders_.size() < 7) return;
     const int slot = dawTracks_[(size_t)dawPageTrack_].slot;
     const auto p = host_.bridgeParams(slot);
-    const double v[6] = {p.azimuthDeg, p.elevationDeg, p.distance, p.gainDb, p.spread * 100.0, p.reverbSendDb};
+    const double v[7] = {p.azimuthDeg, p.elevationDeg, p.distance, p.gainDb, p.spread * 100.0, p.reverbSendDb, p.subSendDb};
     // While the user moves the track here, the plugin's values lag behind: leave position alone.
     const bool moving = slot >= 0 && slot < rk::bridge::kSlots && juce::Time::getMillisecondCounterHiRes() < dawMoves_[(size_t)slot].until;
     const bool mixing = slot >= 0 && slot < rk::bridge::kSlots && juce::Time::getMillisecondCounterHiRes() < dawMixUntil_[(size_t)slot];
-    for (int i = moving ? 3 : 0; i < (mixing ? 3 : 6); ++i)
+    for (int i = moving ? 3 : 0; i < (mixing ? 3 : 7); ++i)
         if (std::abs(dawSliders_[(size_t)i]->getValue() - v[i]) > 1e-4) dawSliders_[(size_t)i]->setValue(v[i]);
 }
 
@@ -982,6 +987,7 @@ void MainComponent::changeDawMix(int j, int index, float value) {
         case 0: c.mask = rk::bridge::MixChange::Gain; c.gainDb = value; break;
         case 1: c.mask = rk::bridge::MixChange::Spread; c.spread = value / 100.0f; break;
         case 2: c.mask = rk::bridge::MixChange::ReverbSend; c.reverbSendDb = value; break;
+        case 3: c.mask = rk::bridge::MixChange::SubSend; c.subSendDb = value; break;
         default: return;
     }
     if (!host_.requestBridgeMix(slot, c)) return;
@@ -1267,6 +1273,10 @@ void MainComponent::buildSourcesPage() {
     auto* send = addParam(tr("Hall-Send"), -80, 6, 0.5, "dB", 1, -80, s.reverbSendDb, [](rkui::SourceInfo& x, double v) { x.reverbSendDb = (float)v; });
     send->formatter = [](double v) { return v <= -79.9 ? u8("\xe2\x88\x92\xe2\x88\x9e dB") : rkui::num(v, 1) + " dB"; };
     send->setValue(s.reverbSendDb);
+    auto* lfe = addParam(tr("Sub-Send"), -80, 10, 0.5, "dB", 1, -80, s.subSendDb, [](rkui::SourceInfo& x, double v) { x.subSendDb = (float)v; });
+    lfe->formatter = [](double v) { return v <= -79.9 ? u8("\xe2\x88\x92\xe2\x88\x9e dB") : rkui::num(v, 1) + " dB"; };
+    lfe->setValue(s.subSendDb);
+    lfe->setTooltip(tr("Schickt die Quelle zusätzlich direkt auf den Subwoofer (LFE, Tiefpass bei 120 Hz), unabhängig von Position und Bassmanagement. Ohne Subwoofer spielen die Hauptlautsprecher den Anteil."));
     addParam(tr("Distanzeffekt"), 0, 200, 1, "%", 0, 0, s.distanceAmount * 100.0, [](rkui::SourceInfo& x, double v) { x.distanceAmount = (float)v / 100.0f; })
         ->setTooltip(tr("Wie stark Abstand hörbar wird: leiser, dumpfer und später. 0 % schaltet das aus."));
 
@@ -1549,6 +1559,39 @@ void MainComponent::buildOutputPage() {
                 refreshSidebar();
                 juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this)] { if (sp) sp->rebuildInspector(); });
             };
+        }
+    }
+
+    if (!scene_.headphones) {
+        int numSubs = 0;
+        for (const auto& sp : scene_.layout.speakers) numSubs += sp.enabled && sp.isSubwoofer ? 1 : 0;
+        inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Bassmanagement"), tr("Die Hauptlautsprecher bekommen einen Hochpass an der Trennfrequenz, der Subwoofer die Tiefen aller Hauptlautsprecher über den passenden Tiefpass. Beide Filter sind Linkwitz-Riley 4. Ordnung, zusammen ergeben sie wieder einen linearen Frequenzgang.\n\n"
+                                                                                       "Ohne Bassmanagement laufen die Hauptlautsprecher im Vollbereich und der Subwoofer spielt nur, was die Quellen über ihren Sub-Send schicken. Der Sub-Send kommt in beiden Fällen dazu.")), 26);
+        if (numSubs == 0) {
+            inspector_.addDetails(tr("Kein Subwoofer im Aufbau. Markiere im Schritt Lautsprecher einen Lautsprecher als Subwoofer, dann lassen sich hier Trennfrequenz und Sub-Pegel einstellen. Bis dahin spielen die Hauptlautsprecher den Sub-Send der Quellen."));
+        } else {
+            auto* bm = inspector_.add(std::make_unique<juce::ToggleButton>(tr("Bassmanagement")), 28);
+            bm->setToggleState(scene_.bassManagement, juce::dontSendNotification);
+            bm->onClick = [this, bm] {
+                scene_.bassManagement = bm->getToggleState();
+                applyScene(false);
+                commit();
+                juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this)] { if (sp) sp->rebuildInspector(); });
+            };
+            if (scene_.bassManagement) {
+                auto* xo = inspector_.add(std::make_unique<rkui::ParamSlider>(tr("Trennfrequenz"), 40, 200, 1, "Hz", 0, 80), 32);
+                xo->setSkewForCentre(90.0);
+                xo->setValue(scene_.crossoverHz);
+                xo->setTooltip(tr("Crossover zwischen Hauptlautsprechern und Subwoofer. 80 Hz passt für die meisten Aufbauten, kleine Lautsprecher brauchen eher 100 bis 120 Hz."));
+                xo->onChange = [this](double v) { scene_.crossoverHz = (float)v; applyScene(false); };
+                xo->onCommit = [this] { commit(); };
+            }
+            auto* lvl = inspector_.add(std::make_unique<rkui::ParamSlider>(tr("Sub-Pegel"), -40, 12, 0.1, "dB", 1, 0), 32);
+            lvl->setValue(scene_.subLevelDb);
+            lvl->setTooltip(numSubs > 1 ? tr("Pegel des Subwoofer-Signals. Mehrere Subwoofer teilen sich das Signal, zusammen spielen sie so laut wie einer.")
+                                        : tr("Pegel des Subwoofer-Signals, für Bassmanagement und Sub-Send gemeinsam."));
+            lvl->onChange = [this](double v) { scene_.subLevelDb = (float)v; applyScene(false); };
+            lvl->onCommit = [this] { commit(); };
         }
     }
 

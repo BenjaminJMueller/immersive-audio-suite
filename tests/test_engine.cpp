@@ -258,6 +258,76 @@ TEST_CASE("engine: subwoofer gets low-passed signal only") {
     CHECK(r.rms(3, 4096) > 20.0 * highOnSub);
 }
 
+namespace {
+// 5.1 with one source on the left speaker, a sine at `hz`; returns the RMS of speaker `ch`.
+double bassRms(Rig& r, double hz, int ch) {
+    long long ph = 0;
+    for (int i = 0; i < 20; ++i) { fillSine(r.in[0], hz, 0.5f, 48000, ph); r.run(512); r.engine.collectGarbage(); }
+    for (int i = 0; i < 6; ++i) { fillSine(r.in[0], hz, 0.5f, 48000, ph); r.run(4096); }
+    fillSine(r.in[0], hz, 0.5f, 48000, ph);
+    r.run(4096);
+    return r.rms(ch, 4096);
+}
+} // namespace
+
+TEST_CASE("engine: bass management high-passes the main speakers and moves the bass to the sub") {
+    auto make = [](bool bm) {
+        auto r = std::make_unique<Rig>(1, 6);
+        r->noReverb();
+        r->setLayout(presets::surround51(), PannerKind::VBAP);
+        r->engine.source(0).active = true;
+        r->engine.source(0).setPosition(toCartesian({30.0f, 0.0f, 3.0f})); // on L
+        r->engine.bassManagement = bm;
+        r->engine.crossoverHz = 80.0f;
+        return r;
+    };
+    auto on = make(true);
+    auto off = make(false);
+    // Deep bass: gone from L with bass management, on the sub instead.
+    const double lowL = bassRms(*on, 30.0, 0);
+    const double lowLfull = bassRms(*off, 30.0, 0);
+    CHECK(lowL < 0.15 * lowLfull);
+    CHECK(bassRms(*on, 30.0, 3) > 0.8 * lowLfull);
+    CHECK(bassRms(*off, 30.0, 3) < 1.0e-4); // off: no bass on the sub without a sub send
+    // Mid range: untouched on L, nothing on the sub.
+    auto on2 = make(true);
+    CHECK(bassRms(*on2, 1000.0, 0) == doctest::Approx(bassRms(*make(false), 1000.0, 0)).epsilon(0.02));
+    auto on3 = make(true);
+    CHECK(bassRms(*on3, 1000.0, 3) < 0.01 * bassRms(*make(false), 1000.0, 0));
+}
+
+TEST_CASE("engine: the sub send reaches the subwoofer, also with bass management off") {
+    Rig r(1, 6);
+    r.noReverb();
+    r.setLayout(presets::surround51(), PannerKind::VBAP);
+    r.engine.bassManagement = false;
+    r.engine.source(0).active = true;
+    r.engine.source(0).setPosition(toCartesian({30.0f, 0.0f, 3.0f}));
+    CHECK(bassRms(r, 50.0, 3) < 1.0e-4);
+    r.engine.source(0).subSendDb = 0.0f;
+    r.engine.source(0).touch();
+    const double sub = bassRms(r, 50.0, 3);
+    CHECK(sub > 0.2);
+    // Above the LFE band it stays out.
+    CHECK(bassRms(r, 2000.0, 3) < 0.05 * sub);
+    // Muted source: nothing on the sub.
+    r.engine.source(0).mute = true;
+    r.engine.source(0).touch();
+    CHECK(bassRms(r, 50.0, 3) < 1.0e-4);
+}
+
+TEST_CASE("engine: without a subwoofer the sub send plays on the main speakers") {
+    Rig r(1, 2);
+    r.noReverb();
+    r.setLayout(presets::stereo(), PannerKind::VBAP);
+    r.engine.source(0).active = true;
+    const double dry = bassRms(r, 50.0, 0);
+    r.engine.source(0).subSendDb = 0.0f;
+    r.engine.source(0).touch();
+    CHECK(bassRms(r, 50.0, 0) > 1.5 * dry);
+    CHECK(bassRms(r, 50.0, 1) > 1.5 * dry);
+}
+
 TEST_CASE("engine: process() never allocates or frees memory") {
     Rig r(8, 16);
     r.setLayout(presets::ring(16, 3.0f), PannerKind::VBAP);

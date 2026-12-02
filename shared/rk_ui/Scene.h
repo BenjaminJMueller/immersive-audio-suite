@@ -25,6 +25,7 @@ struct SourceInfo {
     float gainDb = 0.0f;
     float spread = 0.0f;
     float reverbSendDb = -12.0f;
+    float subSendDb = -80.0f;       // LFE send straight to the subwoofers, -80 = off
     float distanceAmount = 1.0f;
     float yawDeg = 0.0f;            // where it faces: 0 = towards the listener
     float directivity = 0.0f;       // 0 = all directions alike, 1 = strongly directed
@@ -93,6 +94,10 @@ struct Scene {
     float compReleaseMs = 150.0f;
     float compKneeDb = 6.0f;
     float compMakeupDb = 0.0f;
+    // Bass management (see rk::Engine): high-pass for the main speakers, their bass on the subwoofers.
+    bool bassManagement = true;
+    float crossoverHz = 80.0f;
+    float subLevelDb = 0.0f;
     bool headphones = false;
     /// With headphones: true renders the sources binaurally around the head, independent of
     /// the speaker setup; false lets you listen to the speaker setup itself.
