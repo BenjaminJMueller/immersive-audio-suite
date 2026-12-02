@@ -34,6 +34,8 @@ public:
 
     /// Called on quit: writes the autosave immediately.
     void saveNow();
+    /// App settings (window position, audio device, language). Message thread.
+    juce::PropertiesFile& settings() { return *settings_; }
 
     /// A measurement file from "Raumklang Messen" (iPhone) dropped on the window.
     bool isInterestedInFileDrag(const juce::StringArray& files) override;
@@ -99,6 +101,7 @@ private:
     void sourceMenu(int i, juce::Rectangle<int> area);
     void removeSource(int i);
     void startDemo();
+    void runScreenshotTour(const juce::File& folder);
     void startEmpty();
     void openProject();
     void saveProjectAs();

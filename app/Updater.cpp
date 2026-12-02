@@ -359,6 +359,8 @@ void Updater::showResultOfLastUpdate(juce::Component* parent) {
 #if JUCE_MAC
     text << "\n\n" << tr("Wahrscheinlich hat macOS es blockiert (Systemeinstellungen → Datenschutz & Sicherheit → App-Verwaltung). "
                          "Die neue Version liegt im Ordner „Downloads/Raumklang-Update“: Raumklang.app von dort in den Programme-Ordner ziehen und ersetzen.");
+#elif JUCE_WINDOWS
+    text << "\n\n" << tr("Wahrscheinlich wurde die Frage nach Administratorrechten abgelehnt. Das Setup lässt sich auch von der Download-Seite laden und von Hand starten.");
 #endif
     showSheet();
     sheet_->set(UpdateSheet::Kind::Error, tr("Update nicht installiert"), text);
@@ -423,7 +425,10 @@ void Updater::run() {
         text = in->readEntireStreamAsString();
     Info got;
     if (threadShouldExit()) return;
-    if (status != 200 || !parse(text, demoMode() && platformKey().isEmpty() ? juce::String("none") : platformKey(), got)) {
+    const juce::String platform = demoMode() && platformKey().isEmpty() ? juce::String("none") : platformKey();
+    // Windows: the installer ("winSetup"); feeds before it only had the zip ("win").
+    const bool parsed = status == 200 && ((platform == "win" && parse(text, "winSetup", got)) || parse(text, platform, got));
+    if (!parsed) {
         if (manual_)
             fail(status == 404 ? tr("Keine Update-Informationen gefunden. Ist das Repository öffentlich?")
                                : tr("Der Update-Server ist gerade nicht erreichbar."));
@@ -517,6 +522,49 @@ void Updater::download() {
         fail(tr("Die geladene Datei ist beschädigt (Prüfsumme stimmt nicht). Bitte später erneut versuchen."));
         return;
     }
+#if JUCE_WINDOWS
+    if (target.hasFileExtension("exe")) {
+        // Installer: after quitting, run it silently. Windows asks once for administrator rights
+        // (program folder and VST3 folder); the setup starts the new version when it is done.
+        const juce::String pid(juce::String((juce::int64)::GetCurrentProcessId()));
+        const juce::String exePath = juce::File::getSpecialLocation(juce::File::currentExecutableFile).getFullPathName();
+        const juce::String statusPath = statusFile().getFullPathName(), logPath = logFile().getFullPathName();
+        const juce::String setupLog = tmp_.getParentDirectory().getChildFile("Raumklang-Setup.log").getFullPathName();
+        statusFile().deleteFile();
+        const juce::File script = tmp_.getChildFile("update.cmd");
+        script.replaceWithText(
+            "@echo off\r\n"
+            ":wait\r\n"
+            "tasklist /FI \"PID eq " + pid + "\" | find \"" + pid + "\" >nul && (timeout /t 1 /nobreak >nul & goto wait)\r\n"
+            "\"" + target.getFullPathName() + "\" /SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /LOG=\"" + setupLog + "\"\r\n"
+            "if errorlevel 1 (\r\n"
+            "  echo failed> \"" + statusPath + "\"\r\n"
+            "  echo Setup beendet mit Fehler %errorlevel%, Protokoll: " + setupLog + ">> \"" + logPath + "\"\r\n"
+            "  start \"\" \"" + exePath + "\"\r\n"
+            ") else (\r\n"
+            "  echo ok> \"" + statusPath + "\"\r\n"
+            ")\r\n");
+        juce::ChildProcess launcher;
+        if (!launcher.start("cmd.exe /c start \"\" /min \"" + script.getFullPathName() + "\"")) {
+            fail(tr("Das Update ließ sich nicht starten."));
+            return;
+        }
+        log("Setup wird nach dem Beenden ausgeführt: " + target.getFullPathName());
+        juce::MessageManager::callAsync([this] {
+            if (sheet_ != nullptr) {
+                sheet_->set(UpdateSheet::Kind::Progress, tr("Raumklang startet neu"),
+                            tr("Das Update wird installiert. Windows fragt einmal nach Administratorrechten."));
+                sheet_->progress = [] { return -1.0; };
+                sheet_->progressText = [] { return juce::String(); };
+                sheet_->setButtons({}, {});
+            }
+            juce::Timer::callAfterDelay(900, [] {
+                if (auto* a = juce::JUCEApplication::getInstance()) a->systemRequestedQuit();
+            });
+        });
+        return;
+    }
+#endif
     const juce::File unpacked = tmp_.getChildFile("neu");
 #if JUCE_MAC
     {

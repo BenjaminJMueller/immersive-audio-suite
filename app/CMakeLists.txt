@@ -12,12 +12,19 @@ juce_add_gui_app(RaumklangApp
     HARDENED_RUNTIME_ENABLED TRUE
     HARDENED_RUNTIME_OPTIONS com.apple.security.device.audio-input)
 
-target_sources(RaumklangApp PRIVATE Main.cpp MainComponent.cpp AudioHost.cpp Calibration.cpp MicPermission.cpp MacSystem.cpp Updater.cpp PluginInstaller.cpp)
+target_sources(RaumklangApp PRIVATE Main.cpp MainComponent.cpp AudioHost.cpp Calibration.cpp MicPermission.cpp MacSystem.cpp Updater.cpp PluginInstaller.cpp WindowFrame.cpp)
 if(APPLE)
     target_sources(RaumklangApp PRIVATE MicPermission.mm MacSystem.mm)
     target_link_libraries(RaumklangApp PRIVATE "-framework AVFoundation" "-framework AppKit")
 endif()
+if(WIN32)
+    target_link_libraries(RaumklangApp PRIVATE dwmapi)
+endif()
 target_compile_definitions(RaumklangApp PRIVATE
+    # ASIO on Windows: every channel of multichannel interfaces (RME, MOTU, Focusrite …), not only
+    # the stereo pairs that their WDM drivers show. JUCE ships the headers of the ASIO SDK, which
+    # Steinberg licenses under GPLv3 among others, so they fit Raumklang's AGPLv3.
+    JUCE_ASIO=1
     RK_BUILD_NUMBER=${RK_BUILD_NUMBER}
     JUCE_APPLICATION_NAME_STRING="$<TARGET_PROPERTY:RaumklangApp,JUCE_PRODUCT_NAME>"
     JUCE_APPLICATION_VERSION_STRING="$<TARGET_PROPERTY:RaumklangApp,JUCE_VERSION>")
