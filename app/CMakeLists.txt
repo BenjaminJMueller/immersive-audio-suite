@@ -12,6 +12,10 @@ juce_add_gui_app(RaumklangApp
     HARDENED_RUNTIME_ENABLED TRUE
     HARDENED_RUNTIME_OPTIONS com.apple.security.device.audio-input)
 
+# App icon for the "Über Raumklang" window.
+juce_add_binary_data(rk_app_data NAMESPACE RkAppData HEADER_NAME RkAppData.h SOURCES ${CMAKE_SOURCE_DIR}/packaging/icon/icon.png)
+target_link_libraries(RaumklangApp PRIVATE rk_app_data)
+
 target_sources(RaumklangApp PRIVATE Main.cpp MainComponent.cpp AudioHost.cpp Calibration.cpp MicPermission.cpp MacSystem.cpp Updater.cpp PluginInstaller.cpp WindowFrame.cpp)
 if(APPLE)
     target_sources(RaumklangApp PRIVATE MicPermission.mm MacSystem.mm)

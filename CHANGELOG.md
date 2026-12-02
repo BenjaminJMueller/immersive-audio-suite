@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Über Raumklang: Im Hilfe-Menü (und auf dem Mac im App-Menü) zeigt ein Fenster App-Symbol, Version mit Build-Nummer und Copyright.
 - Linux-Download: Jedes Release enthält Raumklang-…-Linux-x86_64.tar.gz mit App, VST3-Plugins und install.sh, das ohne Administratorrechte installiert (Anwendungsmenü, ~/.vst3). README verlinkt Setup für Windows und Linux.
 - Subwoofer unabhängig vom Panning: Jede Quelle speist den Subwoofer über ihren Sub-Send (Standard −∞, also aus), Position und Abstand ändern daran nichts. Tiefpass an der Trennfrequenz, Linkwitz-Riley 4. Ordnung, Trennfrequenz 40 bis 200 Hz (Standard 80 Hz) und Sub-Pegel im Schritt Ausgabe.
 - Sub-Send je Quelle: in der App unter Klang, für DAW-Spuren auch in der App, im Plugin Raumklang Quelle als automatisierbarer Parameter.

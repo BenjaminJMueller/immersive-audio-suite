@@ -3,6 +3,8 @@
 #include "MacSystem.h"
 #include "MicPermission.h"
 #include "WindowFrame.h"
+#include "Updater.h"
+#include <RkAppData.h>
 
 using rkui::tr;
 using rkui::u8;
@@ -16,7 +18,7 @@ enum : juce::CommandID {
     CmdStep1, CmdStep2, CmdStep3, CmdStep4,
     CmdViewTop, CmdViewFront, CmdViewSplit, CmdView3D,
     CmdDark, CmdLight, CmdGerman, CmdEnglish,
-    CmdIntro, CmdWebsite, CmdCheckUpdates, CmdInstallPlugins
+    CmdIntro, CmdWebsite, CmdCheckUpdates, CmdInstallPlugins, CmdAbout
 };
 bool german() { return rkui::language() == rkui::Language::German; }
 } // namespace
@@ -492,6 +494,8 @@ MainComponent::MainComponent()
    #if JUCE_MAC
     {
         juce::PopupMenu appleExtras;
+        appleExtras.addCommandItem(&commands_, CmdAbout);
+        appleExtras.addSeparator();
         appleExtras.addCommandItem(&commands_, CmdCheckUpdates);
         juce::MenuBarModel::setMacMainMenu(this, &appleExtras);
     }
@@ -1876,6 +1880,65 @@ void MainComponent::speakerMenu(int i, juce::Rectangle<int> area) {
     });
 }
 
+// "Über Raumklang": icon, name, version and copyright, like Projection Studio.
+class AboutOverlay : public juce::Component {
+public:
+    std::function<void()> onClose;
+    AboutOverlay() {
+        icon_ = juce::ImageCache::getFromMemory(RkAppData::icon_png, RkAppData::icon_pngSize);
+        ok_ = rkui::makeButton("OK", true);
+        ok_->onClick = [this] { if (onClose) onClose(); };
+        addAndMakeVisible(*ok_);
+        setWantsKeyboardFocus(true);
+    }
+    juce::Rectangle<int> card() const { return getLocalBounds().withSizeKeepingCentre(340, 276); }
+    void paint(juce::Graphics& g) override {
+        const auto& p = rkui::palette();
+        g.fillAll(juce::Colours::black.withAlpha(0.5f));
+        auto c = card().toFloat();
+        g.setColour(juce::Colours::black.withAlpha(0.35f));
+        g.fillRoundedRectangle(c.translated(0, 10).expanded(4), 16.0f);
+        g.setColour(p.bar);
+        g.fillRoundedRectangle(c, 14.0f);
+        g.setColour(p.lineStrong);
+        g.drawRoundedRectangle(c.reduced(0.25f), 14.0f, 0.75f);
+        auto r = c.reduced(24.0f, 22.0f);
+        g.drawImage(icon_, r.removeFromTop(96.0f).withSizeKeepingCentre(96.0f, 96.0f), juce::RectanglePlacement::centred);
+        r.removeFromTop(12.0f);
+        g.setColour(p.text);
+        g.setFont(rkui::uiFont(20.0f, true));
+        g.drawText("Raumklang", r.removeFromTop(28.0f), juce::Justification::centred);
+        const juce::String v(JUCE_APPLICATION_VERSION_STRING);
+        const int build = Updater::currentBuild();
+        g.setColour(p.text2);
+        g.setFont(rkui::uiFont(13.0f));
+        g.drawText(tr("Version") + " " + v + " (" + (build > 0 ? juce::String(build) : tr("eigener Build")) + ")", r.removeFromTop(20.0f),
+                   juce::Justification::centred);
+        g.drawText(u8("Copyright \xc2\xa9 2026 Prof. Dr.-Ing. Benjamin M\xc3\xbcller"), r.removeFromTop(20.0f), juce::Justification::centred);
+    }
+    void resized() override { ok_->setBounds(card().removeFromBottom(54).reduced(110, 12)); }
+    void mouseDown(const juce::MouseEvent& e) override {
+        if (!card().contains(e.getPosition()) && onClose) onClose();
+    }
+    bool keyPressed(const juce::KeyPress& k) override {
+        if ((k == juce::KeyPress::escapeKey || k == juce::KeyPress::returnKey) && onClose) onClose();
+        return true;
+    }
+private:
+    juce::Image icon_;
+    std::unique_ptr<juce::TextButton> ok_;
+};
+
+void MainComponent::showAbout() {
+    about_ = std::make_unique<AboutOverlay>();
+    about_->onClose = [this] {
+        juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this)] { if (sp) sp->about_.reset(); });
+    };
+    addAndMakeVisible(*about_);
+    about_->setBounds(getLocalBounds());
+    about_->grabKeyboardFocus();
+}
+
 void MainComponent::runScreenshotTour(const juce::File& folder) {
     folder.createDirectory();
     auto shot = [this, folder](const juce::String& name) {
@@ -1900,6 +1963,10 @@ void MainComponent::runScreenshotTour(const juce::File& folder) {
             setStep(st);
             juce::Timer::callAfterDelay(900, [shot, n] { shot(n); });
         });
+    tour.push_back([this, shot] {
+        showAbout();
+        juce::Timer::callAfterDelay(500, [shot] { shot("14-ueber"); });
+    });
     tour.push_back([] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); });
     for (size_t i = 0; i < tour.size(); ++i)
         juce::Timer::callAfterDelay(3000 + 1500 * (int)i, [sp = juce::Component::SafePointer<MainComponent>(this), f = tour[i]] {
@@ -2031,6 +2098,7 @@ void MainComponent::showHelpMenu() {
     const bool de = rkui::language() == rkui::Language::German;
     juce::PopupMenu m;
     m.addSectionHeader("Raumklang " + juce::String(JUCE_APPLICATION_VERSION_STRING));
+    m.addItem(9, tr("Über Raumklang"));
     m.addItem(5, de ? u8("Einf\xc3\xbchrung zeigen") : "Show introduction");
     m.addItem(6, de ? "Projektseite auf GitHub" : "Project page on GitHub");
     m.addItem(7, tr("Nach Updates suchen …"));
@@ -2051,6 +2119,8 @@ void MainComponent::showHelpMenu() {
             setUiTheme(r == 3);
         } else if (r == 5) {
             showIntro(true);
+        } else if (r == 9) {
+            showAbout();
         } else if (r == 7) {
             updater_.check(this, true);
         } else if (r == 8) {
@@ -2151,7 +2221,7 @@ juce::PopupMenu MainComponent::getMenuForIndex(int index, const juce::String&) {
 void MainComponent::getAllCommands(juce::Array<juce::CommandID>& ids) {
     ids.addArray({CmdNew, CmdDemo, CmdOpen, CmdSaveAs, CmdLoadSurvey, CmdUndo, CmdRedo, CmdStep1, CmdStep2, CmdStep3,
                   CmdStep4, CmdViewTop, CmdViewFront, CmdViewSplit, CmdView3D, CmdDark, CmdLight, CmdGerman, CmdEnglish,
-                  CmdIntro, CmdWebsite, CmdCheckUpdates, CmdInstallPlugins});
+                  CmdIntro, CmdWebsite, CmdCheckUpdates, CmdInstallPlugins, CmdAbout});
 }
 
 void MainComponent::getCommandInfo(juce::CommandID id, juce::ApplicationCommandInfo& info) {
@@ -2191,6 +2261,7 @@ void MainComponent::getCommandInfo(juce::CommandID id, juce::ApplicationCommandI
     case CmdIntro: info.setInfo(de ? u8("Einführung zeigen") : "Show introduction", {}, "Help", 0); break;
     case CmdWebsite: info.setInfo(de ? "Projektseite auf GitHub" : "Project page on GitHub", {}, "Help", 0); break;
     case CmdCheckUpdates: info.setInfo(tr("Nach Updates suchen …"), {}, "Help", 0); break;
+    case CmdAbout: info.setInfo(tr("Über Raumklang"), {}, "Help", 0); break;
     case CmdInstallPlugins: info.setInfo(tr("Plugins installieren"), {}, "Help", 0); info.setActive(rkapp::hasBundledPlugins()); break;
     default: break;
     }
@@ -2215,6 +2286,7 @@ bool MainComponent::perform(const InvocationInfo& info) {
     case CmdIntro: showIntro(true); return true;
     case CmdWebsite: juce::URL("https://github.com/BenjaminJMueller/immersive-audio-suite").launchInDefaultBrowser(); return true;
     case CmdCheckUpdates: updater_.check(this, true); return true;
+    case CmdAbout: showAbout(); return true;
     case CmdInstallPlugins: installPlugins(true); return true;
     default: return false;
     }
@@ -2481,6 +2553,7 @@ void MainComponent::resized() {
     stage_.setBounds(r);
     reverbPanel_.setBounds(r);
     if (intro_ != nullptr) intro_->setBounds(getLocalBounds());
+    if (about_ != nullptr) about_->setBounds(getLocalBounds());
 }
 
 void MainComponent::updateTooltips() {
