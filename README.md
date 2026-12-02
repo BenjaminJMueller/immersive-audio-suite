@@ -2,13 +2,13 @@
 
 Sprache: Deutsch, [English](README.en.md)
 
-Raumklang ist ein freies Werkzeug für räumlichen Klang auf macOS und Windows. Es verteilt Klangquellen frei im Raum auf beliebig viele Lautsprecher, vom Stereopaar über Ring, Kuppel und 7.1.4 bis zum *Donut*, bei dem sich zwei Lautsprecherringe gegenüberstehen. Dazu gibt es Hall, Kopfhörer-Wiedergabe (binaural, auch mit gemessenen HRTFs aus SOFA-Dateien) und zwei Plugins für die DAW. Ein Audio-Interface genügt: Die App spricht es direkt an, zusätzliche Programme für das Routing sind nicht nötig.
+Raumklang ist ein freies Werkzeug für räumlichen Klang auf macOS, Windows und Linux. Es verteilt Klangquellen frei im Raum auf beliebig viele Lautsprecher, vom Stereopaar über Ring, Kuppel und 7.1.4 bis zum *Donut*, bei dem sich zwei Lautsprecherringe gegenüberstehen. Dazu gibt es Hall, Kopfhörer-Wiedergabe (binaural, auch mit gemessenen HRTFs aus SOFA-Dateien) und zwei Plugins für die DAW. Ein Audio-Interface genügt: Die App spricht es direkt an, zusätzliche Programme für das Routing sind nicht nötig.
 
 ![Lautsprecher](docs/screenshots/01-lautsprecher.png)
 
 > Raumklang ist eine frühe Version (0.1) und [mit KI entwickelt](#mit-ki-entwickelt). Im Einsatz erprobt ist es mit zwölf Lautsprechern im Ring. Fehler und Lücken sind möglich, siehe [Funktionsumfang und Grenzen](#funktionsumfang-und-grenzen). Wenn es jemandem bei einem eigenen Projekt weiterhilft, freue ich mich.
 
-Herunterladen: [neueste Version für macOS (.dmg) und Windows (.zip)](https://github.com/BenjaminJMueller/immersive-audio-suite/releases/latest), dazu die [Hinweise zur Installation](#installation).
+Herunterladen: [neueste Version für macOS (.dmg), Windows (Setup) und Linux (.tar.gz)](https://github.com/BenjaminJMueller/immersive-audio-suite/releases/latest), dazu die [Hinweise zur Installation](#installation).
 
 ## Hintergrund
 
@@ -192,7 +192,9 @@ Bekannte Grenzen:
 
 Auf macOS (ab 11, Apple Silicon und Intel) `Raumklang-<Version>-mac.dmg` öffnen und *Raumklang.app* in *Programme* ziehen. Beim ersten Start installiert die App die Plugins selbst (AU für Logic und GarageBand, VST3, in den Benutzerordner), neu installieren geht über *Hilfe → Plugins installieren*. Die App ist noch nicht von Apple beglaubigt: Beim ersten Start *Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen* (bis macOS 14: Rechtsklick → Öffnen).
 
-Auf Windows (ab 10) `Raumklang-<Version>-Windows.zip` entpacken, *Raumklang.exe* starten und *Plugins installieren.bat* doppelklicken (fragt nach Administratorrechten, die VST3-Plugins kommen nach `C:\Program Files\Common Files\VST3`). Meldet SmartScreen „Der Computer wurde durch Windows geschützt“: *Weitere Informationen → Trotzdem ausführen*.
+Auf Windows (ab 10) `Raumklang-<Version>-Windows-Setup.exe` starten. Das Setup installiert die App nach `C:\Program Files\Raumklang` und die VST3-Plugins nach `C:\Program Files\Common Files\VST3` (fragt nach Administratorrechten), legt einen Eintrag im Startmenü an und lässt sich unter *Einstellungen → Apps* wieder entfernen. Meldet SmartScreen „Der Computer wurde durch Windows geschützt“: *Weitere Informationen → Trotzdem ausführen*. Ohne Installation geht es mit `Raumklang-<Version>-Windows.zip`: entpacken, *Raumklang.exe* starten und für die Plugins *Plugins installieren.bat* doppelklicken. Mehrkanal-Interfaces unter *Ausgabe → Treiber* mit ASIO öffnen, dann ist jeder Kanal einzeln verfügbar.
+
+Auf Linux (x86_64, gebaut auf Ubuntu 24.04, läuft auf Distributionen mit gleich neuer oder neuerer glibc) `Raumklang-<Version>-Linux-x86_64.tar.gz` entpacken und im Ordner `./install.sh` ausführen. Ein Installer ist nicht nötig, das Skript braucht keine Administratorrechte: Die App kommt nach `~/.local/share/raumklang` und ins Anwendungsmenü, die VST3-Plugins nach `~/.vst3`. `./install.sh --remove` entfernt alles wieder. Audio läuft über ALSA oder JACK, unter PipeWire über pipewire-jack. Unter Linux aktualisiert sich die App nicht selbst.
 
 DAW und App müssen mit derselben Abtastrate laufen. Jeder Stand auf `main` ersetzt den Download durch die neueste Version. Die App sucht einmal am Tag selbst nach einer neuen Version und aktualisiert sich samt Plugins nach Rückfrage (*Hilfe → Nach Updates suchen*). Download und Update funktionieren nur, solange das Repository öffentlich ist.
 
