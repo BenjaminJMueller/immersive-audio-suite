@@ -2,6 +2,7 @@
 
 ## Unveröffentlicht
 
+- Stumm und Solo aus Logic: Die App meldet sich bei der DAW als Mackie Control mit Erweiterungen an (MIDI-Ports *Raumklang 1* bis *Raumklang 4*, 32 Kanäle) und liest daraus Stumm und Solo jeder Spur. Die Zuordnung zu den Spuren mit Raumklang Quelle läuft über den Namen, auch wenn die DAW ihn für die Anzeige kürzt. Einmal in Logic unter Bedienoberflächen eingerichtet, wirken die Tasten der DAW direkt in der App, in der Standardeinstellung von Logic, ohne „CPU-sparend“. Die Tasten M und S im Plugin gelten weiterhin zusätzlich.
 - Subwoofer unabhängig vom Panning: Jede Quelle speist den Subwoofer über ihren Sub-Send (Standard −∞, also aus), Position und Abstand ändern daran nichts. Tiefpass an der Trennfrequenz, Linkwitz-Riley 4. Ordnung, Trennfrequenz 40 bis 200 Hz (Standard 80 Hz) und Sub-Pegel im Schritt Ausgabe.
 - Sub-Send je Quelle: in der App unter Klang, für DAW-Spuren auch in der App, im Plugin Raumklang Quelle als automatisierbarer Parameter.
 - Bassmanagement: Mit einem Subwoofer im Aufbau bekommen die Hauptlautsprecher einen Hochpass an der Trennfrequenz, dann kommt der Bass nur aus dem Subwoofer. Standardmäßig aus, die Hauptlautsprecher laufen dann im Vollbereich.

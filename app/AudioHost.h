@@ -73,6 +73,11 @@ public:
     }
     /// The user changed level, spread or reverb send of a DAW track in the app.
     bool requestBridgeMix(int slot, const rk::bridge::MixChange& change) noexcept { return receiver_.requestMix(slot, change); }
+    /// Message thread: mute and solo that the DAW itself reports for the track in `slot`
+    /// (see DawControl). They add to the plugin's own M and S.
+    void setDawMuteSolo(int slot, bool mute, bool solo) noexcept {
+        if (slot >= 0 && slot < rk::bridge::kSlots) dawMuteSolo_[(size_t)slot].store((mute ? 1 : 0) | (solo ? 2 : 0), std::memory_order_relaxed);
+    }
     /// Newest `n` (<= kScopeSize) samples of the summed output, for the visualisation (any thread).
     static constexpr int kScopeSize = 4096;
     void readScope(float* dst, int n) const noexcept;
@@ -117,6 +122,7 @@ private:
         std::atomic<float> az{0.0f}, el{0.0f}, dist{2.0f}, spread{0.0f}, gain{0.0f}, send{-12.0f}, width{60.0f}, amount{1.0f}, sub{-80.0f};
     };
     std::array<BridgeParamsAtomic, rk::bridge::kSlots> bridgeParams_{};
+    std::array<std::atomic<int>, rk::bridge::kSlots> dawMuteSolo_{}; // bit 0 mute, bit 1 solo
     std::array<std::atomic<float>, kScopeSize> scope_{};
     std::atomic<uint32_t> scopeWrite_{0};
     std::array<rk::PinkNoise, kMaxGenerated> pink_;

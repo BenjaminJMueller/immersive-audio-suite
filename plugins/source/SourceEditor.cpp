@@ -84,10 +84,11 @@ SourceEditor::SourceEditor(SourceProcessor& p) : AudioProcessorEditor(p), proc_(
     };
     mute_.onClick = [toggle] { toggle("mute"); };
     solo_.onClick = [toggle] { toggle("solo"); };
-    mute_.setTooltip(L("Stumm. Die Stumm- und Solo-Tasten der DAW erreichen das Plugin nicht, deshalb hat die Spur hier eigene. "
-                       "Sie lassen sich automatisieren, und die App zeigt sie mit.",
-                       "Mute. The DAW's mute and solo buttons do not reach the plugin, so the track has its own here. "
-                       "They can be automated, and the app shows them too."));
+    mute_.setTooltip(L("Stumm. Die Stumm- und Solo-Tasten der DAW erreichen ein Plugin nicht. Die App liest sie, wenn sie in der DAW "
+                       "als Bedienoberfl\xc3\xa4" "che Mackie Control eingerichtet ist (siehe README). Diese Tasten hier gelten zus\xc3\xa4tzlich, "
+                       "lassen sich automatisieren, und die App zeigt sie mit.",
+                       "Mute. The DAW's mute and solo buttons do not reach a plugin. The app reads them once it is set up in the DAW "
+                       "as a Mackie Control surface (see README). These buttons apply in addition, can be automated, and the app shows them too."));
     solo_.setTooltip(L("Solo: Nur Spuren mit Solo klingen in der App.", "Solo: only tracks with solo play in the app."));
     addAndMakeVisible(mute_);
     addAndMakeVisible(solo_);

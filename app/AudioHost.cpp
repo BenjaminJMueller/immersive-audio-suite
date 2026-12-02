@@ -345,6 +345,9 @@ void AudioHost::audioDeviceIOCallbackWithContext(const float* const* inputs, int
             if (bridge) {
                 float* both[2] = {l, r};
                 ch = receiver_.read(k, both, n, tp);
+                const int daw = dawMuteSolo_[(size_t)k].load(std::memory_order_relaxed);
+                tp.mute = tp.mute || (daw & 1) != 0;
+                tp.solo = tp.solo || (daw & 2) != 0;
             }
             in[kBridgeInputBase + 2 * k] = ch > 0 ? l : nullptr;
             in[kBridgeInputBase + 2 * k + 1] = ch > 1 ? r : nullptr;

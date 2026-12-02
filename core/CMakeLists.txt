@@ -7,6 +7,7 @@ add_library(rk_core STATIC
     src/engine.cpp
     src/speaker_processor.cpp
     src/bridge.cpp
+    src/mackie.cpp
     src/calibration.cpp
     src/room_sim.cpp)
 add_library(rk::core ALIAS rk_core)
