@@ -19,10 +19,36 @@ AudioHost::AudioHost() {
 
 AudioHost::~AudioHost() { stop(); }
 
+juce::String AudioHost::preferredAsioDriver() {
+    for (auto* t : devices.getAvailableDeviceTypes()) {
+        if (t->getTypeName() != "ASIO") continue;
+        t->scanForDevices();
+        for (const auto& name : t->getDeviceNames(false)) {
+            // Wrappers around the system drivers bring nothing over Windows Audio.
+            const juce::String n = name.toLowerCase();
+            if (n.contains("asio4all") || n.contains("flexasio") || n.contains("generic low latency") || n.contains("realtek") ||
+                n.contains("asio2wasapi") || n.contains("voicemeeter"))
+                continue;
+            return name;
+        }
+    }
+    return {};
+}
+
 juce::String AudioHost::start(const juce::XmlElement* savedState, bool withInputs) {
     inputsEnabled_ = withInputs;
     std::unique_ptr<juce::XmlElement> state;
-    if (savedState != nullptr) {
+    if (savedState == nullptr) {
+        // First start on Windows: a multichannel interface with its own ASIO driver is opened
+        // through it, so all of its channels are there instead of only the stereo pairs of WDM.
+        const juce::String asio = preferredAsioDriver();
+        if (asio.isNotEmpty()) {
+            state = std::make_unique<juce::XmlElement>("DEVICESETUP");
+            state->setAttribute("deviceType", "ASIO");
+            state->setAttribute("audioOutputDeviceName", asio);
+            state->setAttribute("audioInputDeviceName", withInputs ? asio : juce::String());
+        }
+    } else {
         state = std::make_unique<juce::XmlElement>(*savedState);
         if (!withInputs) {
             state->setAttribute("audioInputDeviceName", juce::String());

@@ -175,7 +175,7 @@ Dazu kommen Hörtests an echten Aufbauten, zuletzt mit zwölf Lautsprechern im R
 | Verfahren | VBAP (2D/3D), DBAP mit Richtwirkung, Ambisonics 3. Ordnung |
 | Hall | ein gemeinsamer Raum, FDN, Vorlagen und Regler |
 | Kopfhörer | Strukturmodell oder gemessene HRTFs aus SOFA-Dateien |
-| Ausgabe | direkt auf das Audiogerät (Core Audio, WASAPI, ASIO wenn mit SDK gebaut), Routing, Bassmanagement, Sub-Send je Quelle, 3D-Kompressor, Limiter, Lautsprechertest |
+| Ausgabe | direkt auf das Audiogerät (Core Audio, WASAPI, ASIO mit allen Kanälen des Interfaces), Routing, Bassmanagement, Sub-Send je Quelle, 3D-Kompressor, Limiter, Lautsprechertest |
 | Sprachen | Deutsch (Standard), Englisch |
 | Systeme | macOS 11 oder neuer (Apple Silicon und Intel), Windows 10/11 64 Bit, Linux |
 

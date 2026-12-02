@@ -2,6 +2,7 @@
 #include "PluginInstaller.h"
 #include "MacSystem.h"
 #include "MicPermission.h"
+#include "WindowFrame.h"
 
 using rkui::tr;
 using rkui::u8;
@@ -61,11 +62,21 @@ public:
         repaint();
     }
 
-    juce::Rectangle<int> card() const { return getLocalBounds().withSizeKeepingCentre(660, 540); }
+    static constexpr int kCardW = 660, kCardH = 540;
+    /// The card in its own coordinates; cardTransform() places (and on small windows shrinks) it.
+    static juce::Rectangle<int> card() { return {0, 0, kCardW, kCardH}; }
+    juce::AffineTransform cardTransform() const {
+        // On a small window (notebook with display scaling) the whole card shrinks, buttons included,
+        // instead of being cut off at the bottom.
+        const float s = juce::jlimit(0.5f, 1.0f, juce::jmin((getWidth() - 32.0f) / kCardW, (getHeight() - 32.0f) / kCardH));
+        const float x = std::round((getWidth() - kCardW * s) * 0.5f), y = std::round((getHeight() - kCardH * s) * 0.5f);
+        return juce::AffineTransform::scale(s).translated(x, y);
+    }
 
     void paint(juce::Graphics& g) override {
         const auto& p = rkui::palette();
         g.fillAll(juce::Colours::black.withAlpha(0.55f));
+        g.addTransform(cardTransform());
         auto c = card().toFloat();
         g.setColour(juce::Colours::black.withAlpha(0.35f));
         g.fillRoundedRectangle(c.translated(0, 12).expanded(6), 18.0f);
@@ -103,6 +114,8 @@ public:
         demo_->setBounds(mid.removeFromLeft(tw).withHeight(160));
         mid.removeFromLeft(16);
         empty_->setBounds(mid.removeFromLeft(tw).withHeight(160));
+        const auto t = cardTransform();
+        for (auto* b : {skip_.get(), next_.get(), back_.get(), demo_.get(), empty_.get()}) b->setTransform(t);
     }
 
     bool keyPressed(const juce::KeyPress& k) override {
@@ -149,14 +162,28 @@ private:
         return areas[juce::jlimit(0, 2, i)];
     }
 
+    /// Wrapped text at the top of `r`, never squeezed or cut with "…" (Segoe UI on Windows runs
+    /// wider than SF on the Mac). Returns the height it took.
+    static float drawWrapped(juce::Graphics& g, const juce::String& text, const juce::Font& font, juce::Colour colour,
+                             juce::Rectangle<float> r, juce::Justification just) {
+        juce::AttributedString a;
+        a.append(text, font, colour);
+        a.setJustification(just);
+        a.setLineSpacing(2.0f);
+        juce::TextLayout tl;
+        tl.createLayout(a, r.getWidth());
+        tl.draw(g, r.withHeight(tl.getHeight()));
+        return tl.getHeight();
+    }
+
     void paintTitle(juce::Graphics& g, juce::Rectangle<float>& r, const juce::String& title, const juce::String& sub) const {
         const auto& p = rkui::palette();
         g.setColour(p.text);
         g.setFont(rkui::uiFont(24.0f, true));
         g.drawText(title, r.removeFromTop(34.0f), juce::Justification::centred);
-        g.setColour(p.text2);
-        g.setFont(rkui::uiFont(14.0f));
-        g.drawFittedText(sub, r.removeFromTop(44.0f).toNearestInt(), juce::Justification::centred, 2, 1.0f);
+        r.removeFromTop(4.0f);
+        const float h = drawWrapped(g, sub, rkui::uiFont(14.0f), p.text2, r, juce::Justification::horizontallyCentred);
+        r.removeFromTop(juce::jmax(40.0f, h + 6.0f));
     }
 
     void paintWelcome(juce::Graphics& g, juce::Rectangle<float> r) const {
@@ -166,12 +193,10 @@ private:
         paintTitle(g, r, tr("Willkommen bei Raumklang"),
                    tr("Raumklang verteilt Klang frei im Raum, auf beliebig viele Lautsprecher, direkt über dein Audio-Interface."));
         r.removeFromTop(14.0f);
-        g.setColour(p.text2);
-        g.setFont(rkui::uiFont(13.5f));
-        g.drawFittedText(tr("Oben wechselst du zwischen vier Bereichen: Lautsprecher, Quellen, Raum und Ausgabe. "
-                            "Die nächsten Seiten zeigen kurz, wofür sie da sind. Hinter jedem (i) steht eine Erklärung."),
-                         r.removeFromTop(64.0f).toNearestInt(), juce::Justification::centred, 3, 1.0f);
-        r.removeFromTop(18.0f);
+        const float h = drawWrapped(g, tr("Oben wechselst du zwischen vier Bereichen: Lautsprecher, Quellen, Raum und Ausgabe. "
+                                          "Die nächsten Seiten zeigen kurz, wofür sie da sind. Hinter jedem (i) steht eine Erklärung."),
+                                    rkui::uiFont(13.5f), p.text2, r, juce::Justification::horizontallyCentred);
+        r.removeFromTop(juce::jmax(64.0f, h + 12.0f) + 18.0f);
         const rkui::Icon icons[] = {rkui::Icon::Speaker, rkui::Icon::Source, rkui::Icon::Room, rkui::Icon::Output};
         const char* names[] = {"Lautsprecher", "Quellen", "Raum", "Ausgabe"};
         auto row = r.removeFromTop(78.0f);
@@ -199,13 +224,11 @@ private:
         paintTitle(g, r, tr(a.title), tr(a.lead));
         r.removeFromTop(16.0f);
         for (const char* pt : a.points) {
-            auto row = r.removeFromTop(66.0f);
-            auto dot = row.removeFromLeft(26.0f);
+            auto text = r.withTrimmedLeft(26.0f);
             g.setColour(p.accent);
-            g.fillEllipse(dot.getX() + 6.0f, row.getY() + 7.0f, 7.0f, 7.0f);
-            g.setColour(p.text);
-            g.setFont(rkui::uiFont(14.0f));
-            g.drawFittedText(tr(pt), row.toNearestInt(), juce::Justification::topLeft, 3, 1.0f);
+            g.fillEllipse(r.getX() + 6.0f, r.getY() + 7.0f, 7.0f, 7.0f);
+            const float h = drawWrapped(g, tr(pt), rkui::uiFont(14.0f), p.text, text, juce::Justification::topLeft);
+            r.removeFromTop(juce::jmax(44.0f, h + 18.0f));
         }
     }
 
@@ -234,9 +257,7 @@ private:
             g.setColour(p.text);
             g.setFont(rkui::uiFont(15.0f, true));
             g.drawText(tr(t.title), in.removeFromTop(22.0f), juce::Justification::centredLeft);
-            g.setColour(p.text2);
-            g.setFont(rkui::uiFont(13.0f));
-            g.drawFittedText(tr(t.text), in.removeFromTop(54.0f).toNearestInt(), juce::Justification::topLeft, 3, 1.0f);
+            drawWrapped(g, tr(t.text), rkui::uiFont(13.0f), p.text2, in, juce::Justification::topLeft);
         }
     }
 
@@ -449,6 +470,10 @@ MainComponent::MainComponent()
     }
 
     updater_.checkInBackgroundIfDue(this, *settings_);
+    // RAUMKLANG_SCREENSHOTS=<folder>: saves the introduction and every page as PNG, then quits.
+    // CI runs it on Windows, so the look there can be checked without a Windows computer.
+    const juce::String shots = juce::SystemStats::getEnvironmentVariable("RAUMKLANG_SCREENSHOTS", {});
+    if (shots.isNotEmpty()) runScreenshotTour(juce::File::getCurrentWorkingDirectory().getChildFile(shots));
     juce::Timer::callAfterDelay(1200, [sp = juce::Component::SafePointer<MainComponent>(this)] {
         if (sp != nullptr) sp->updater_.showResultOfLastUpdate(sp);
     });
@@ -1363,12 +1388,29 @@ void MainComponent::addDeviceRows() {
         for (auto* t : types) names.add(t->getTypeName());
         auto* row = inspector_.add(std::make_unique<rkui::ChoiceRow>(tr("Treiber"), names), 26);
         row->box().setSelectedItemIndex(names.indexOf(dm.getCurrentAudioDeviceType()), juce::dontSendNotification);
-        row->onChange = [this, names, later](int i) {
+        row->setTooltip(tr("ASIO zeigt alle Kanäle eines Mehrkanal-Interfaces, Windows Audio nur die Stereopaare der WDM-Geräte."));
+        row->onChange = [this, names, apply](int i) {
             host_.devices.setCurrentAudioDeviceType(names[i], true);
-            host_.rememberSetup();
             deviceError_.clear();
-            later();
+            // Open every output of the new driver, and the inputs only if they were open before.
+            apply(host_.devices.getAudioDeviceSetup());
         };
+        // Windows: a multichannel interface shows up as stereo pairs (WDM) unless ASIO is chosen.
+        const juce::String current = dm.getCurrentAudioDeviceType();
+        if (current != "ASIO")
+            for (auto* t : types)
+                if (t->getTypeName() == "ASIO") {
+                    t->scanForDevices();
+                    const auto drivers = t->getDeviceNames(false);
+                    if (drivers.isEmpty()) break;
+                    auto card = std::make_unique<rkui::StatusCard>();
+                    card->set(rkui::StatusCard::Kind::Info, tr("ASIO-Treiber gefunden"),
+                              drivers.joinIntoString(", ") + ". " +
+                                  tr("Unter Treiber „ASIO“ wählen, dann stehen alle Ausgänge des Interfaces einzeln zur Verfügung."));
+                    const int cardH = card->idealHeight(juce::jmax(200, inspector_.getWidth() - 24));
+                    inspector_.add(std::move(card), cardH);
+                    break;
+                }
     }
     auto* type = dm.getCurrentDeviceTypeObject();
     if (type == nullptr) return;
@@ -1403,6 +1445,19 @@ void MainComponent::addDeviceRows() {
 
     auto* dev = dm.getCurrentAudioDevice();
     if (dev == nullptr) return;
+    if (dev->hasControlPanel()) {
+        // ASIO: buffer size, clock and the like are set in the driver's own panel (RME: Settings dialog).
+        auto list = std::make_unique<rkui::ActionList>(std::vector<rkui::ActionList::Action>{
+            {tr("Treibereinstellungen öffnen"), tr("Puffergröße, Clock und Kanäle im Panel des Herstellers"), [this] {
+                 auto* d = host_.devices.getCurrentAudioDevice();
+                 if (d == nullptr) return;
+                 if (d->showControlPanel()) { host_.devices.closeAudioDevice(); host_.devices.restartLastAudioDevice(); }
+                 host_.rememberSetup();
+                 juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this)] { if (sp) sp->rebuildInspector(); });
+             }}});
+        const int h = list->idealHeight();
+        inspector_.add(std::move(list), h);
+    }
     juce::StringArray rateNames;
     const auto rates = dev->getAvailableSampleRates();
     for (double r : rates) rateNames.add(rkui::num(r / 1000.0, std::abs(r - std::round(r / 1000.0) * 1000.0) < 1.0 ? 0 : 1) + " kHz");
@@ -1529,7 +1584,16 @@ void MainComponent::buildOutputPage() {
         const int numSpk = (int)scene_.layout.speakers.size();
         const int choices = juce::jlimit(1, rk::kMaxSpeakers, juce::jmax(outs, numSpk));
         juce::StringArray items;
-        for (int o = 0; o < choices; ++o) items.add(tr("Ausgang") + " " + juce::String(o + 1) + (o >= outs ? " (" + tr("fehlt") + ")" : juce::String()));
+        // The driver's own channel names (ASIO: "MADI 17", "AN 1" …) help to find the right one.
+        juce::StringArray channelNames;
+        if (auto* d = host_.devices.getCurrentAudioDevice()) channelNames = d->getOutputChannelNames();
+        for (int o = 0; o < choices; ++o) {
+            juce::String item = tr("Ausgang") + " " + juce::String(o + 1);
+            const juce::String cn = channelNames[o].trim();
+            if (o >= outs) item << " (" << tr("fehlt") << ")";
+            else if (cn.isNotEmpty() && cn != juce::String(o + 1) && !cn.startsWithIgnoreCase("Output")) item << " (" << cn << ")";
+            items.add(item);
+        }
         items.add(tr("Kein Ausgang"));
         bool custom = false;
         for (int m = 0; m < numSpk; ++m) {
@@ -1658,7 +1722,7 @@ void MainComponent::buildOutputPage() {
         updateCoach();
     };
     inspector_.addDetails(tr("Der Lautsprechertest spielt rosa Rauschen nacheinander auf jedem Lautsprecher, 1,5 Sekunden lang. Der gerade spielende ist links und in der Ansicht markiert.\n\n"
-                             "Unter Windows stehen WASAPI und, wenn mit dem ASIO-SDK gebaut, ASIO zur Wahl. Raumklang öffnet das Gerät selbst, ASIO4ALL oder JACK sind nicht nötig."));
+                             "Unter Windows stehen ASIO und Windows Audio (WASAPI) zur Wahl. Mit ASIO ist jeder Kanal eines Mehrkanal-Interfaces einzeln verfügbar, etwa alle MADI-Kanäle eines RME MADIface. Raumklang öffnet das Gerät selbst, ASIO4ALL oder JACK sind nicht nötig."));
 }
 
 void MainComponent::addSource() {
@@ -1812,6 +1876,37 @@ void MainComponent::speakerMenu(int i, juce::Rectangle<int> area) {
         refreshSidebar();
         rebuildInspector();
     });
+}
+
+void MainComponent::runScreenshotTour(const juce::File& folder) {
+    folder.createDirectory();
+    auto shot = [this, folder](const juce::String& name) {
+        const auto img = createComponentSnapshot(getLocalBounds(), true, 1.0f);
+        const juce::File f = folder.getChildFile(name + ".png");
+        f.deleteFile();
+        juce::FileOutputStream out(f);
+        juce::PNGImageFormat().writeImageToStream(img, out);
+    };
+    std::vector<std::function<void()>> tour;
+    if (intro_ != nullptr)
+        for (int p = 0; p < IntroOverlay::kPages; ++p)
+            tour.push_back([this, shot, p] {
+                if (intro_ == nullptr) return;
+                intro_->setPage(p);
+                juce::Timer::callAfterDelay(400, [shot, p] { shot("0" + juce::String(p + 1) + "-einfuehrung"); });
+            });
+    tour.push_back([this] { startDemo(); });
+    const char* names[] = {"10-lautsprecher", "11-quellen", "12-raum", "13-ausgabe"};
+    for (int st = 0; st < 4; ++st)
+        tour.push_back([this, shot, st, n = juce::String(names[st])] {
+            setStep(st);
+            juce::Timer::callAfterDelay(900, [shot, n] { shot(n); });
+        });
+    tour.push_back([] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); });
+    for (size_t i = 0; i < tour.size(); ++i)
+        juce::Timer::callAfterDelay(3000 + 1500 * (int)i, [sp = juce::Component::SafePointer<MainComponent>(this), f = tour[i]] {
+            if (sp != nullptr) f();
+        });
 }
 
 void MainComponent::startDemo() {
@@ -1986,6 +2081,7 @@ void MainComponent::setUiTheme(bool dark) {
     settings_->setValue("theme", dark ? "dark" : "light");
     settings_->saveIfNeeded();
     applyTheme();
+    if (auto* top = getTopLevelComponent()) rkapp::styleTitleBar(*top);
     commands_.commandStatusChanged();
 }
 

@@ -4,6 +4,8 @@
 |---|---|---|
 | [JUCE](https://github.com/juce-framework/JUCE) 9.0.5 | AGPLv3 (oder kommerzielle JUCE-Lizenz) | App, Plugins, Oberfläche, Audiogeräte |
 | VST3 SDK (in JUCE enthalten) | MIT | VST3-Plugin-Format |
+| ASIO SDK 2.3, Header (in JUCE enthalten), © Steinberg Media Technologies GmbH | GPLv3 (oder Steinberg ASIO License); Raumklang nutzt es unter GPLv3, verträglich mit der AGPLv3 | ASIO-Treiber unter Windows |
+| [Inno Setup](https://jrsoftware.org/isinfo.php) | Inno Setup License (frei) | baut das Windows-Setup, nicht Teil der App |
 | [Inter](https://github.com/rsms/inter) 4.1 (Regular, SemiBold) | SIL Open Font License 1.1, siehe `shared/fonts/OFL.txt` | Schrift der Oberfläche |
 | [libmysofa](https://github.com/hoene/libmysofa) 1.3.5, mit dem Speex-Resampler und kdtree daraus | BSD-3-Clause (Speex-Resampler und kdtree: BSD) | SOFA-Dateien lesen (Kopfhörer mit gemessenen HRTFs) |
 | MIT KEMAR HRTF (`MIT_KEMAR_normal_pinna.sofa` aus libmysofa) | frei mit Quellenangabe (B. Gardner, K. Martin, MIT Media Lab) | nur Tests, nicht im Download enthalten |

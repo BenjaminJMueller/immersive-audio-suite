@@ -169,7 +169,19 @@ jobs:
             --entitlements packaging/signing/Raumklang.entitlements dist/Raumklang.app
           codesign --verify --deep --strict --verbose=2 dist/Raumklang.app
           codesign -d --entitlements - --xml dist/Raumklang.app | grep -q audio-input
-      - name: Package (macOS disk image, Windows zip)
+      - name: Screenshots (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        continue-on-error: true
+        run: ./packaging/windows/ci/screenshots.ps1 -Exe dist/Raumklang.exe -Out shots
+      - uses: actions/upload-artifact@v4
+        if: runner.os == 'Windows'
+        continue-on-error: true
+        with:
+          name: Windows-Screenshots
+          path: shots
+          if-no-files-found: warn
+      - name: Package (macOS disk image, Windows zip and setup)
         if: runner.os != 'Linux'
         shell: bash
         run: |
@@ -188,8 +200,17 @@ jobs:
             mkdir -p pkg/Raumklang/Plugins
             cp dist/Raumklang.exe pkg/Raumklang/
             cp -R dist/*.vst3 pkg/Raumklang/Plugins/
-            cp packaging/windows/* pkg/Raumklang/
+            cp packaging/windows/LIESMICH.txt "packaging/windows/Plugins installieren.bat" pkg/Raumklang/
+            # The zip: for running without installing, and for updaters of versions before the setup.
             (cd pkg && 7z a -tzip "../out/Raumklang-$VERSION-Windows.zip" Raumklang > /dev/null)
+            # The setup (Inno Setup, preinstalled on the Windows runners): Program Files, VST3 folder,
+            # Start menu, uninstaller.
+            ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+            if [ ! -f "$ISCC" ]; then choco install innosetup -y --no-progress > /dev/null; fi
+            ICON=$(find build -name icon.ico -path "*Raumklang*" | head -1)
+            "$ISCC" -Q "-DAppVersion=$VERSION" "-DSourceDir=$(cygpath -w "$PWD/pkg/Raumklang")" \
+              ${ICON:+"-DIconFile=$(cygpath -w "$PWD/$ICON")"} "-O$(cygpath -w "$PWD/out")" packaging/windows/Raumklang.iss
+            test -f "out/Raumklang-$VERSION-Windows-Setup.exe"
           fi
           ls -la out
       - uses: actions/upload-artifact@v4
@@ -229,7 +250,7 @@ jobs:
             gh release delete latest --yes --cleanup-tag || true
           fi
           VERSION="0.1.${{ github.run_number }}"
-          MAC="Raumklang-$VERSION-mac"; WIN="Raumklang-$VERSION-Windows"
+          MAC="Raumklang-$VERSION-mac"; WIN="Raumklang-$VERSION-Windows"; SETUP="Raumklang-$VERSION-Windows-Setup.exe"
           # What changed, in words: the bullet titles under "Was sich ändert" in the merged
           # pull request. Without a pull request (direct push) the commit subject.
           gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" --jq '.[0].body // ""' > pr-body.txt || true
@@ -251,7 +272,7 @@ jobs:
           PY
           cat notes.txt
           # Update information for the app (app/Updater.cpp).
-          python3 - "$MAC.zip" "$WIN.zip" <<'PY'
+          python3 - "$MAC.zip" "$WIN.zip" "$SETUP" <<'PY'
           import hashlib, json, os, sys
           def f(n):
               p = os.path.join("out", n)
@@ -259,15 +280,15 @@ jobs:
           build = int(os.environ["GITHUB_RUN_NUMBER"])
           notes = open("notes.txt", encoding="utf-8").read().strip()
           json.dump({"version": "0.1.%d" % build, "build": build, "notes": notes,
-                     "files": {"mac": f(sys.argv[1]), "win": f(sys.argv[2])}},
+                     "files": {"mac": f(sys.argv[1]), "win": f(sys.argv[2]), "winSetup": f(sys.argv[3])}},
                     open("out/latest.json", "w"), indent=2, ensure_ascii=False)
           PY
           cat out/latest.json
           NOTES="$(cat notes.txt)
 
           macOS: $MAC.dmg öffnen und Raumklang.app in Programme ziehen. Die App installiert die Plugins beim ersten Start selbst. Sie ist noch nicht beglaubigt: beim ersten Start Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen.
-          Windows: $WIN.zip entpacken, Raumklang.exe starten und *Plugins installieren.bat* doppelklicken."
-          gh release create "$TAG" "out/$MAC.dmg" "out/$MAC.zip" "out/$WIN.zip" out/latest.json --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
+          Windows: $SETUP starten. Es installiert Raumklang und die VST3-Plugins und legt einen Eintrag im Startmenü an; entfernen lässt es sich unter Einstellungen → Apps. Meldet Windows „Der Computer wurde durch Windows geschützt“: Weitere Informationen → Trotzdem ausführen. Ohne Installation: $WIN.zip entpacken und Raumklang.exe starten."
+          gh release create "$TAG" "out/$MAC.dmg" "out/$MAC.zip" "out/$WIN.zip" "out/$SETUP" out/latest.json --target "$GITHUB_SHA" --title "$TITLE" --notes "$NOTES" --latest
 
   # "Raumklang Messen" for iPhone: geometry tests and a simulator build (no signing needed).
   ios:

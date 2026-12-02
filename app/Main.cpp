@@ -1,4 +1,5 @@
 #include "MainComponent.h"
+#include "WindowFrame.h"
 
 namespace rkapp {
 
@@ -7,11 +8,27 @@ public:
     explicit MainWindow(const juce::String& name)
         : DocumentWindow(name, rkui::palette().bg, DocumentWindow::allButtons) {
         setUsingNativeTitleBar(true);
-        setContentOwned(new MainComponent(), true);
+        auto* content = new MainComponent();
+        setContentOwned(content, true);
         setResizable(true, true);
-        setResizeLimits(980, 640, 10000, 10000);
-        centreWithSize(getWidth(), getHeight());
+        const juce::String saved = content->settings().getValue("window");
+        if (saved.isEmpty() || !restoreWindowStateFromString(saved)) centreWithSize(getWidth(), getHeight());
         setVisible(true);
+        // Only now the frame size is known: shrink and move the window until the title bar
+        // with its buttons lies fully on the screen.
+        fitOnScreen(*this);
+        styleTitleBar(*this);
+    }
+    ~MainWindow() override {
+        if (auto* mc = dynamic_cast<MainComponent*>(getContentComponent())) {
+            mc->settings().setValue("window", getWindowStateAsString());
+            mc->settings().saveIfNeeded();
+        }
+    }
+    // Moved to another screen or the screen setup changed (resolution, scaling, taskbar).
+    void parentSizeChanged() override {
+        DocumentWindow::parentSizeChanged();
+        fitOnScreen(*this);
     }
     void closeButtonPressed() override { juce::JUCEApplication::getInstance()->systemRequestedQuit(); }
     // After sleep or a display change macOS can drop what the window showed; only the parts
