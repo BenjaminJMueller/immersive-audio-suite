@@ -1301,7 +1301,7 @@ void MainComponent::buildSourcesPage() {
     auto* lfe = addParam(tr("Sub-Send"), -80, 10, 0.5, "dB", 1, -80, s.subSendDb, [](rkui::SourceInfo& x, double v) { x.subSendDb = (float)v; });
     lfe->formatter = [](double v) { return v <= -79.9 ? u8("\xe2\x88\x92\xe2\x88\x9e dB") : rkui::num(v, 1) + " dB"; };
     lfe->setValue(s.subSendDb);
-    lfe->setTooltip(tr("Schickt die Quelle zusätzlich direkt auf den Subwoofer (LFE, Tiefpass bei 120 Hz), unabhängig von Position und Bassmanagement. Ohne Subwoofer spielen die Hauptlautsprecher den Anteil."));
+    lfe->setTooltip(tr("Wie viel von der Quelle auf den Subwoofer geht. Position und Abstand ändern daran nichts, nur Pegel, Stumm und Solo. Standard ist −∞, die Quelle geht also erst auf den Subwoofer, wenn du den Sub-Send aufziehst."));
     addParam(tr("Distanzeffekt"), 0, 200, 1, "%", 0, 0, s.distanceAmount * 100.0, [](rkui::SourceInfo& x, double v) { x.distanceAmount = (float)v / 100.0f; })
         ->setTooltip(tr("Wie stark Abstand hörbar wird: leiser, dumpfer und später. 0 % schaltet das aus."));
 
@@ -1629,31 +1629,29 @@ void MainComponent::buildOutputPage() {
     if (!scene_.headphones) {
         int numSubs = 0;
         for (const auto& sp : scene_.layout.speakers) numSubs += sp.enabled && sp.isSubwoofer ? 1 : 0;
-        inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Bassmanagement"), tr("Die Hauptlautsprecher bekommen einen Hochpass an der Trennfrequenz, der Subwoofer die Tiefen aller Hauptlautsprecher über den passenden Tiefpass. Beide Filter sind Linkwitz-Riley 4. Ordnung, zusammen ergeben sie wieder einen linearen Frequenzgang.\n\n"
-                                                                                       "Ohne Bassmanagement laufen die Hauptlautsprecher im Vollbereich und der Subwoofer spielt nur, was die Quellen über ihren Sub-Send schicken. Der Sub-Send kommt in beiden Fällen dazu.")), 26);
+        inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Subwoofer"), tr("Jede Quelle speist den Subwoofer über ihren Sub-Send, in der App unter Quellen oder im Plugin. Der Anteil hängt nicht vom Panning ab: Wo eine Quelle steht und wie weit weg, ändert am Subwoofer nichts. Der Subwoofer bekommt einen Tiefpass an der Trennfrequenz (Linkwitz-Riley 4. Ordnung).\n\n"
+                                                                                  "Ohne Bassmanagement (Standard) laufen die Hauptlautsprecher im Vollbereich und der Subwoofer ergänzt sie. Bassmanagement gibt den Hauptlautsprechern den passenden Hochpass, dann kommt der Bass nur noch aus dem Subwoofer. Das passt, wenn die Quellen über ihren Sub-Send auf den Subwoofer gehen, sonst fehlt ihnen der Bass.")), 26);
         if (numSubs == 0) {
-            inspector_.addDetails(tr("Kein Subwoofer im Aufbau. Markiere im Schritt Lautsprecher einen Lautsprecher als Subwoofer, dann lassen sich hier Trennfrequenz und Sub-Pegel einstellen. Bis dahin spielen die Hauptlautsprecher den Sub-Send der Quellen."));
+            inspector_.addDetails(tr("Kein Subwoofer im Aufbau. Markiere im Schritt Lautsprecher einen Lautsprecher als Subwoofer, dann lassen sich hier Trennfrequenz und Sub-Pegel einstellen."));
         } else {
             auto* bm = inspector_.add(std::make_unique<juce::ToggleButton>(tr("Bassmanagement")), 28);
             bm->setToggleState(scene_.bassManagement, juce::dontSendNotification);
+            bm->setTooltip(tr("Hochpass für die Hauptlautsprecher an der Trennfrequenz."));
             bm->onClick = [this, bm] {
                 scene_.bassManagement = bm->getToggleState();
                 applyScene(false);
                 commit();
-                juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this)] { if (sp) sp->rebuildInspector(); });
             };
-            if (scene_.bassManagement) {
-                auto* xo = inspector_.add(std::make_unique<rkui::ParamSlider>(tr("Trennfrequenz"), 40, 200, 1, "Hz", 0, 80), 32);
-                xo->setSkewForCentre(90.0);
-                xo->setValue(scene_.crossoverHz);
-                xo->setTooltip(tr("Crossover zwischen Hauptlautsprechern und Subwoofer. 80 Hz passt für die meisten Aufbauten, kleine Lautsprecher brauchen eher 100 bis 120 Hz."));
-                xo->onChange = [this](double v) { scene_.crossoverHz = (float)v; applyScene(false); };
-                xo->onCommit = [this] { commit(); };
-            }
+            auto* xo = inspector_.add(std::make_unique<rkui::ParamSlider>(tr("Trennfrequenz"), 40, 200, 1, "Hz", 0, 80), 32);
+            xo->setSkewForCentre(90.0);
+            xo->setValue(scene_.crossoverHz);
+            xo->setTooltip(tr("Trennfrequenz zwischen Hauptlautsprechern und Subwoofer: Tiefpass für den Subwoofer, mit Bassmanagement auch Hochpass für die Hauptlautsprecher. 80 Hz passt für die meisten Aufbauten, kleine Lautsprecher brauchen eher 100 bis 120 Hz."));
+            xo->onChange = [this](double v) { scene_.crossoverHz = (float)v; applyScene(false); };
+            xo->onCommit = [this] { commit(); };
             auto* lvl = inspector_.add(std::make_unique<rkui::ParamSlider>(tr("Sub-Pegel"), -40, 12, 0.1, "dB", 1, 0), 32);
             lvl->setValue(scene_.subLevelDb);
             lvl->setTooltip(numSubs > 1 ? tr("Pegel des Subwoofer-Signals. Mehrere Subwoofer teilen sich das Signal, zusammen spielen sie so laut wie einer.")
-                                        : tr("Pegel des Subwoofer-Signals, für Bassmanagement und Sub-Send gemeinsam."));
+                                        : tr("Pegel des Subwoofer-Signals."));
             lvl->onChange = [this](double v) { scene_.subLevelDb = (float)v; applyScene(false); };
             lvl->onCommit = [this] { commit(); };
         }

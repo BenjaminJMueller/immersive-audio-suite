@@ -140,7 +140,7 @@ Before the limiter sits a 3D compressor. It measures the loudest output and lowe
 
 ### Subwoofer and bass management
 
-A speaker is marked as subwoofer in the sidebar. With bass management the main speakers get a high-pass at the crossover frequency (40 to 200 Hz, 80 Hz by default), the subwoofer gets the sum of all main speakers through the matching low-pass. Both filters are 4th order Linkwitz-Riley and add up to a flat frequency response again. This also brings the low end of the reverb to the subwoofer. On top of that every source has a sub send (LFE): it sends the source straight to the subwoofer, low-passed at 120 Hz and independent of its position, in the app as well as in the plugin. Without bass management the main speakers run full range and the subwoofer only plays the sub send. Without a subwoofer in the setup the sub send is spread over the main speakers. Crossover and sub level are in the Output step.
+A speaker is marked as subwoofer in the sidebar. Every source feeds it through its sub send, in the app as well as in the plugin. The default is −∞, so a source only reaches the subwoofer once its sub send is raised. Panning has no influence on it: where a source is and how far away does not change the subwoofer, only level, mute, solo and the sub send itself. The subwoofer gets a low-pass at the crossover frequency (40 to 200 Hz, 80 Hz by default, 4th order Linkwitz-Riley). Without bass management (the default) the main speakers run full range and the subwoofer adds to them. Switched on, the main speakers get the matching high-pass, so the bass only comes from the subwoofer. Crossover and sub level are in the Output step. Without a subwoofer in the setup nothing changes.
 
 ### Visualisation
 

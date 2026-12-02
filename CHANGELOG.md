@@ -2,8 +2,9 @@
 
 ## Unveröffentlicht
 
-- Bassmanagement: Mit einem Subwoofer im Aufbau bekommen die Hauptlautsprecher einen Hochpass an der Trennfrequenz und der Subwoofer die Tiefen aller Hauptlautsprecher, auch die des Halls. Linkwitz-Riley 4. Ordnung, Trennfrequenz 40 bis 200 Hz (Standard 80 Hz) und Sub-Pegel im Schritt Ausgabe. Abschaltbar, dann laufen die Hauptlautsprecher im Vollbereich.
-- Sub-Send (LFE): Jede Quelle kann zusätzlich direkt auf den Subwoofer geschickt werden, mit Tiefpass bei 120 Hz und unabhängig von der Position. In der App unter Klang, im Plugin Raumklang Quelle als automatisierbarer Parameter. Ohne Subwoofer spielen ihn die Hauptlautsprecher.
+- Subwoofer unabhängig vom Panning: Jede Quelle speist den Subwoofer über ihren Sub-Send (Standard −∞, also aus), Position und Abstand ändern daran nichts. Tiefpass an der Trennfrequenz, Linkwitz-Riley 4. Ordnung, Trennfrequenz 40 bis 200 Hz (Standard 80 Hz) und Sub-Pegel im Schritt Ausgabe.
+- Sub-Send je Quelle: in der App unter Klang, für DAW-Spuren auch in der App, im Plugin Raumklang Quelle als automatisierbarer Parameter.
+- Bassmanagement: Mit einem Subwoofer im Aufbau bekommen die Hauptlautsprecher einen Hochpass an der Trennfrequenz, dann kommt der Bass nur aus dem Subwoofer. Standardmäßig aus, die Hauptlautsprecher laufen dann im Vollbereich.
 - ASIO unter Windows: Unter Ausgabe → Treiber steht jetzt ASIO zur Wahl. Mehrkanal-Interfaces wie ein RME MADIface zeigen dann jeden Kanal einzeln statt der Stereopaare der WDM-Geräte. Beim ersten Start wählt Raumklang den ASIO-Treiber eines Interfaces selbst, das Routing zeigt die Kanalnamen des Treibers, und das Einstellungsfenster des Treibers (Puffergröße, Clock) lässt sich direkt öffnen.
 - Setup für Windows: Raumklang-…-Windows-Setup.exe installiert App und VST3-Plugins, legt einen Eintrag im Startmenü an und lässt sich unter Einstellungen → Apps entfernen. Updates aus der App laufen über dasselbe Setup.
 - Fenster unter Windows: Das Fenster passt immer auf den Bildschirm, auch bei 125 oder 150 % Skalierung, sodass Titelleiste und Schließen-Button sichtbar bleiben. Position und Größe bleiben zwischen den Starts erhalten, und die Titelleiste folgt dem dunklen oder hellen Erscheinungsbild.

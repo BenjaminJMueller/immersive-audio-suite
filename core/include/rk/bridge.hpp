@@ -55,7 +55,8 @@ struct TrackParams {
     float reverbSendDb = -12.0f;
     float stereoWidthDeg = 60.0f; // angle between left and right of a stereo track
     float distanceAmount = 1.0f;  // 0..2
-    /// LFE send straight to the subwoofers, -80 = off. Travels in the extension block.
+    /// Share of the track on the subwoofers, independent of position, -80 = off (default).
+    /// Travels in the extension block; a plugin that does not write it sends nothing to the sub.
     float subSendDb = -80.0f;
     /// Mute and solo as set in the plugin. They travel in the control block, so the
     /// audio block keeps its layout and older apps simply ignore them.

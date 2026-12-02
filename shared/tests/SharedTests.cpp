@@ -47,7 +47,7 @@ void roundTrip() {
     s.sources[1].directivity = 0.8f;
     s.sources[1].doppler = true;
     s.sources[2].subSendDb = -6.5f;
-    s.bassManagement = false;
+    s.bassManagement = true;
     s.crossoverHz = 110.0f;
     s.subLevelDb = -2.0f;
     rkui::Scene back;
@@ -77,8 +77,8 @@ void roundTrip() {
     EXPECT(std::abs(back.sources[1].directivity - 0.8f) < 1e-4f);
     EXPECT(back.sources[1].doppler && !back.sources[0].doppler);
     EXPECT(std::abs(back.sources[2].subSendDb + 6.5f) < 1e-4f);
-    EXPECT(back.sources[0].subSendDb <= -79.9f);
-    EXPECT(!back.bassManagement);
+    EXPECT(back.sources[0].subSendDb <= -79.9f); // default: off
+    EXPECT(back.bassManagement);
     EXPECT(std::abs(back.crossoverHz - 110.0f) < 1e-4f);
     EXPECT(std::abs(back.subLevelDb + 2.0f) < 1e-4f);
     for (int i = 0; i < 5; ++i) EXPECT(back.sources[(size_t)i].motion == s.sources[(size_t)i].motion);

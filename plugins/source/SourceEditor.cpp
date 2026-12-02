@@ -126,8 +126,8 @@ void SourceEditor::buildPage() {
     addSlider("spread", tr("Breite"), "%", 0, 0, L("Verteilt die Quelle auf mehr Lautsprecher", "Spreads the source over more speakers"));
     {
         auto& lfe = addSlider("subSend", L("Sub-Send", "Sub send"), "dB", 1, -80,
-                              L("Schickt die Spur zus\xc3\xa4tzlich direkt auf den Subwoofer (LFE, Tiefpass bei 120 Hz), unabh\xc3\xa4ngig von Position und Bassmanagement.",
-                                "Also sends the track straight to the subwoofer (LFE, low-pass at 120 Hz), independent of position and bass management."));
+                              L("Wie viel von der Spur auf den Subwoofer geht. Position und Abstand \xc3\xa4ndern daran nichts. Standard ist \xe2\x88\x92\xe2\x88\x9e (aus).",
+                                "How much of the track goes to the subwoofer. Position and distance do not change it. The default is \xe2\x88\x92\xe2\x88\x9e (off)."));
         lfe.formatter = [](double v) { return v <= -79.9 ? juce::String::fromUTF8("\xe2\x88\x92\xe2\x88\x9e dB") : rkui::num(v, 1) + " dB"; };
     }
 

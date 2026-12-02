@@ -80,6 +80,7 @@ TEST_CASE("stress: audio thread and UI thread hammer the engine concurrently") {
         src.gainDb = wild(rng);
         src.spread = wild(rng);
         src.reverbSendDb = wild(rng);
+        src.subSendDb = wild(rng);
         src.distanceAmount = wild(rng);
         src.mute = rng() % 10 == 0;
         src.solo = rng() % 30 == 0;
@@ -87,6 +88,8 @@ TEST_CASE("stress: audio thread and UI thread hammer the engine concurrently") {
         engine.masterGainDb = wild(rng);
         engine.reverbWetDb = wild(rng);
         engine.subLevelDb = wild(rng);
+        engine.crossoverHz = wild(rng);
+        engine.bassManagement = rng() % 2 == 0;
         engine.limiterEnabled = true;
         if (rng() % 20 == 0) {
             EngineConfig c;

@@ -403,9 +403,9 @@ TEST_CASE("bridge: the sub send travels both ways and never sticks to the next o
     c.subSendDb = NAN;
     REQUIRE(rx.requestMix(slot, c));
     REQUIRE(tx.takeMix(m));
-    CHECK(m.subSendDb == doctest::Approx(-80.0f));
+    CHECK(m.subSendDb == doctest::Approx(-80.0f)); // garbage falls back to the default (off)
 
-    // The next plugin in this slot starts without a sub send.
+    // The next plugin in this slot starts with the default, not with the old value.
     tx.release();
     Sender next;
     REQUIRE(next.open(nm.name));

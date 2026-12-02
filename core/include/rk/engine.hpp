@@ -42,8 +42,8 @@ struct SourceControl {
     std::atomic<float> directivity{0.0f};
     /// Delays the source by its distance (about 3 ms per metre), so movement shifts the pitch.
     std::atomic<bool> doppler{false};
-    /// LFE send: sends the source additionally straight to the subwoofers (low-passed at
-    /// 120 Hz), independent of position and bass management. -80 dB or less is off.
+    /// How much of the source goes to the subwoofers (low-passed at the crossover frequency).
+    /// Independent of position and distance: panning never changes the sub. -80 dB or less is off.
     std::atomic<float> subSendDb{-80.0f};
     std::atomic<bool> mute{false};
     std::atomic<bool> solo{false};
@@ -99,14 +99,13 @@ public:
     std::atomic<float> compressorReleaseMs{150.0f};
     std::atomic<float> compressorKneeDb{6.0f};
     std::atomic<float> compressorMakeupDb{0.0f};
-    // Bass management (speakers only, needs at least one subwoofer): the main speakers get a
-    // 4th order Linkwitz-Riley high-pass at the crossover frequency, the subwoofers the sum of
-    // all main speaker feeds through the matching low-pass. Off: the main speakers play full
-    // range and the subwoofers only get the LFE sends of the sources.
-    std::atomic<bool> bassManagement{true};
+    // Subwoofers: each source feeds them through its sub send, low-passed at the crossover
+    // frequency (4th order Linkwitz-Riley), independent of its position. Bass management
+    // (speakers only) adds the matching high-pass on the main speakers; off, they play full range.
+    // Without a subwoofer in the layout nothing changes.
+    std::atomic<bool> bassManagement{false};
     std::atomic<float> crossoverHz{80.0f};   // 40..200 Hz
-    std::atomic<float> subLevelDb{0.0f};     // level of the subwoofer feed (bass and LFE)
-    static constexpr float kLfeLowpassHz = 120.0f;
+    std::atomic<float> subLevelDb{0.0f};     // level of the subwoofer feed
     /// Plays pink noise on one speaker (index into the layout) for setup checks. -1 = off.
     std::atomic<int> speakerTest{-1};
     /// Monitoring mute of one output (speaker index), with a short ramp. Any thread.
@@ -150,7 +149,7 @@ private:
     void processChunk(const float* const* inputs, int numInputs, float* const* outputs, int numOutputs,
                       int offset, int n) noexcept;
     void resetSourceState() noexcept;
-    void resetBassFilters() noexcept; // crossover high-passes and the bass low-pass
+    void resetBassFilters() noexcept; // high-passes of the main speakers
 
     double sampleRate_ = 48000.0;
     int maxBlock_ = kDefaultMaxBlock;
@@ -192,7 +191,7 @@ private:
         float dopplerCur = 0.0f; // current delay in samples
         float dopplerTarget = 0.0f;
         float sendCur = 0.0f;
-        float lfeCur = 0.0f;
+        float subCur = 0.0f;
         bool hadSignal = false;
     };
     std::vector<SourceState> state_;
@@ -201,8 +200,7 @@ private:
     std::vector<float> inputCopy_;   // kMaxInputs x maxBlock
     std::vector<float> mix_;         // kMaxSpeakers x maxBlock
     std::vector<float> reverbBus_;   // maxBlock
-    std::vector<float> lfeBus_;      // maxBlock: LFE sends of all sources
-    std::vector<float> bassBus_;     // maxBlock: sum of the main speakers for the subwoofers
+    std::vector<float> subBus_;      // maxBlock: sub sends of all sources
     std::vector<float> srcTmp_;      // maxBlock
     std::vector<float> outTmp_;      // 2 x maxBlock (headphones)
     std::vector<float> directTmp_;   // maxBlock: direct sound after directivity
@@ -225,10 +223,9 @@ private:
     // Linkwitz-Riley filters (two cascaded Butterworth stages, double precision state).
     struct Lr4State { double z[2][2] = {}; };
     std::array<Lr4State, kMaxSpeakers> mainHp_{};
-    Lr4State bassLp_;
-    Lr4State lfeLp_;
+    Lr4State subLp_;
     float bmCur_ = 0.0f;  // blend of the bass management, ramps on and off without clicks
-    int lfeHold_ = 0;     // samples the LFE filter keeps running after the last send
+    int subHold_ = 0;     // samples the sub low-pass keeps running after the last send
 
     std::array<std::atomic<float>, kMaxSpeakers> outPeak_;
     std::array<std::atomic<float>, kMaxSpeakers> limiterGr_; // 1 - smallest gain since last take

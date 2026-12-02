@@ -346,7 +346,7 @@ Scene sceneFromVar(const juce::var& v) {
     s.compReleaseMs = getF(v, "compReleaseMs", 150.0f, 5.0f, 2000.0f);
     s.compKneeDb = getF(v, "compKneeDb", 6.0f, 0.0f, 24.0f);
     s.compMakeupDb = getF(v, "compMakeupDb", 0.0f, 0.0f, 24.0f);
-    s.bassManagement = getB(v, "bassManagement", true);
+    s.bassManagement = getB(v, "bassManagement", false);
     s.crossoverHz = getF(v, "crossoverHz", 80.0f, 40.0f, 200.0f);
     s.subLevelDb = getF(v, "subLevelDb", 0.0f, -40.0f, 12.0f);
     s.headphones = getB(v, "headphones", false);
