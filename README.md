@@ -2,7 +2,7 @@
 
 Sprache: Deutsch, [English](README.en.md)
 
-Raumklang ist ein freies Werkzeug für räumlichen Klang auf macOS, Windows und Linux. Es verteilt Klangquellen frei im Raum auf beliebig viele Lautsprecher, vom Stereopaar über Ring, Kuppel und 7.1.4 bis zum *Donut*, bei dem sich zwei Lautsprecherringe gegenüberstehen. Dazu gibt es Hall, Kopfhörer-Wiedergabe (binaural, auch mit gemessenen HRTFs aus SOFA-Dateien) und zwei Plugins für die DAW. Ein Audio-Interface genügt: Die App spricht es direkt an, zusätzliche Programme für das Routing sind nicht nötig.
+Raumklang ist ein freies Werkzeug für räumlichen Klang auf macOS, Windows und Linux. Es verteilt Klangquellen frei im Raum auf beliebig viele Lautsprecher, vom Stereopaar über Ring und Kuppel bis 7.1.4, auch ohne zentralen Hörplatz. Dazu gibt es Hall, Kopfhörer-Wiedergabe (binaural, auch mit gemessenen HRTFs aus SOFA-Dateien) und zwei Plugins für die DAW. Ein Audio-Interface genügt: Die App spricht es direkt an, zusätzliche Programme für das Routing sind nicht nötig.
 
 ![Lautsprecher](docs/screenshots/01-lautsprecher.png)
 
@@ -13,8 +13,6 @@ Herunterladen: [neueste Version für macOS (.dmg), Windows (Setup) und Linux (.t
 ## Hintergrund
 
 Raumklang ist im Rahmen der Lehre entstanden. In Seminaren und Installationen wird mit Mehrkanal-Aufbauten gearbeitet, die sich von Projekt zu Projekt ändern: ein Ring im Seminarraum, eine Kuppel, Lautsprecher um eine Mittelsäule herum. Studierende sollen damit Klang im Raum gestalten, meist ohne Vorerfahrung in Mehrkanal-Technik und auf ihren eigenen Rechnern.
-
-Eine Besonderheit ist der *Donut*: zwei Lautsprecherringe, die sich gegenüberstehen, ein innerer nach außen und ein äußerer nach innen gerichtet, das Publikum dazwischen. Ein solcher Aufbau hat keinen zentralen Hörplatz, gängige Verfahren wie VBAP gehen aber genau davon aus.
 
 ## Ziele
 
@@ -28,7 +26,7 @@ Daraus ergaben sich die Anforderungen an dieses Werkzeug:
 
 - stabil: kein Absturz im Betrieb, auch nicht bei unsinnigen Eingaben, fehlerhaften Plugins oder Gerätewechseln, mit automatischen Tests auf allen Systemen
 - keine Zusatzprogramme: die App spricht das Audio-Interface direkt an, die Plugins arbeiten in der DAW
-- flexible Lautsprecher-Aufbauten bis zum Donut, mit einer verständlichen Rückmeldung, ob das Layout passt
+- flexible Lautsprecher-Aufbauten, auch ohne zentralen Hörplatz, mit einer verständlichen Rückmeldung, ob das Layout passt
 - Hall und Kopfhörer-Wiedergabe an einem Ort, damit auch ohne Lautsprecher gearbeitet werden kann
 - lauffähig auf einem normalen Rechner unter macOS und Windows, verständlich auch für Studierende ohne Vorerfahrung
 - frei und quelloffen, ohne Lizenzkosten

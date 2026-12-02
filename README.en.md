@@ -2,7 +2,7 @@
 
 Language: [Deutsch](README.md), English
 
-Raumklang is a free tool for spatial audio on macOS, Windows and Linux. It places sound sources freely in space on any number of speakers, from a stereo pair through rings, domes and 7.1.4 to a *donut*, where two speaker rings face each other. It also has reverb, headphone playback (binaural, also with measured HRTFs from SOFA files) and two plugins for the DAW. An audio interface is all you need: the app talks to it directly, no extra routing software is required.
+Raumklang is a free tool for spatial audio on macOS, Windows and Linux. It places sound sources freely in space on any number of speakers, from a stereo pair through rings and domes to 7.1.4, also without a central listening spot. It also has reverb, headphone playback (binaural, also with measured HRTFs from SOFA files) and two plugins for the DAW. An audio interface is all you need: the app talks to it directly, no extra routing software is required.
 
 ![Speakers](docs/screenshots/01-lautsprecher.png)
 
@@ -13,8 +13,6 @@ Download: [latest version for macOS (.dmg), Windows (setup) and Linux (.tar.gz)]
 ## Background
 
 Raumklang grew out of teaching. Seminars and installations work with multichannel setups that change from project to project: a ring in a seminar room, a dome, speakers around a central column. Students are meant to shape sound in space with them, usually without prior experience in multichannel audio and on their own computers.
-
-A special case is the *donut*: two speaker rings facing each other, the inner one pointing outwards and the outer one pointing inwards, with the audience in between. Such a setup has no central listening spot, which is exactly what common methods like VBAP assume.
 
 ## Goals
 
@@ -28,7 +26,7 @@ This led to the requirements for this tool:
 
 - stable: no crash during operation, not even with nonsensical input, faulty plugins or device changes, with automated tests on all systems
 - no extra software: the app talks to the audio interface directly, the plugins work inside the DAW
-- flexible speaker setups up to the donut, with understandable feedback on whether the layout works
+- flexible speaker setups, also without a central listening spot, with understandable feedback on whether the layout works
 - reverb and headphone playback in one place, so work is possible without speakers too
 - runs on a normal computer under macOS and Windows, understandable for students without prior experience
 - free and open source, no licence costs
