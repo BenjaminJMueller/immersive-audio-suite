@@ -32,6 +32,7 @@ static_assert((kRingFrames & (kRingFrames - 1)) == 0, "ring size must be a power
 
 namespace {
 constexpr int kNumParams = 8;
+constexpr uint32_t kExtMagic = 0x31454b52u; // "RKE1"
 constexpr uint64_t kRingMask = kRingFrames - 1;
 } // namespace
 
@@ -95,7 +96,26 @@ struct ControlShared {
     MixSlot slots[kSlots];
 };
 
+// Values that did not fit into the blocks above. Both directions per slot, each with room to grow.
+constexpr int kExtValues = 8;
+constexpr int kExtSubSend = 0; // dB
+struct ExtSlot {
+    // Plugin -> app: values plus the token of the plugin that wrote them.
+    std::atomic<uint64_t> fromOwner;
+    std::atomic<float> fromPlugin[kExtValues];
+    // App -> plugin: only read when the matching bit is set in the control block's mask,
+    // so the control block's owner check covers it too.
+    std::atomic<float> toPlugin[kExtValues];
+};
+
+struct ExtShared {
+    std::atomic<uint32_t> magic;
+    std::atomic<uint32_t> version;
+    ExtSlot slots[kSlots];
+};
+
 static_assert(std::is_standard_layout_v<ControlShared>);
+static_assert(std::is_standard_layout_v<ExtShared>);
 static_assert(std::is_standard_layout_v<ReturnShared>);
 static_assert(std::is_standard_layout_v<Slot>);
 static_assert(std::is_standard_layout_v<Shared>);
@@ -138,6 +158,7 @@ TrackParams TrackParams::sanitized() const noexcept {
     r.reverbSendDb = safeClamp(reverbSendDb, -80.0f, 6.0f, d.reverbSendDb);
     r.stereoWidthDeg = safeClamp(stereoWidthDeg, 0.0f, 180.0f, d.stereoWidthDeg);
     r.distanceAmount = safeClamp(distanceAmount, 0.0f, 2.0f, d.distanceAmount);
+    r.subSendDb = safeClamp(subSendDb, -80.0f, 10.0f, d.subSendDb);
     r.mute = mute;
     r.solo = solo;
     return r;
@@ -163,6 +184,7 @@ void applyTrack(Engine& engine, int first, int inputBase, int channels, const Tr
         s.gainDb = p.gainDb + (channels == 2 ? -3.0f : 0.0f);
         s.spread = p.spread;
         s.reverbSendDb = p.reverbSendDb;
+        s.subSendDb = p.subSendDb;
         s.distanceAmount = p.distanceAmount;
         s.mute = p.mute;
         s.solo = p.solo;
@@ -256,6 +278,19 @@ Shared* attach(SharedMemory& mem, const std::string& name) {
     if (s->magic.compare_exchange_strong(expected, kMagic)) {
         s->version.store(kVersion);
     } else if (expected != kMagic) {
+        mem.close();
+        return nullptr;
+    }
+    return s;
+}
+
+ExtShared* attachExt(SharedMemory& mem, const std::string& bridgeName) {
+    if (!mem.open(bridgeName + "-ext", sizeof(ExtShared))) return nullptr;
+    auto* s = static_cast<ExtShared*>(mem.data());
+    uint32_t expected = 0;
+    if (s->magic.compare_exchange_strong(expected, kExtMagic)) {
+        s->version.store(1);
+    } else if (expected != kExtMagic) {
         mem.close();
         return nullptr;
     }
@@ -360,6 +395,15 @@ void loadFlags(const ControlShared* control, int slot, uint64_t owner, TrackPara
     p.solo = (f & kFlagSolo) != 0;
 }
 
+/// Values from the extension block, if they were written by the slot's current owner.
+void loadExt(const ExtShared* ext, int slot, uint64_t owner, TrackParams& p) noexcept {
+    p.subSendDb = TrackParams{}.subSendDb;
+    if (ext == nullptr || owner == 0) return;
+    const ExtSlot& e = ext->slots[slot];
+    if (e.fromOwner.load(std::memory_order_acquire) != owner) return;
+    p.subSendDb = safeClamp(e.fromPlugin[kExtSubSend].load(std::memory_order_relaxed), -80.0f, 10.0f, p.subSendDb);
+}
+
 } // namespace
 
 // ---- sender -------------------------------------------------------------------
@@ -371,6 +415,7 @@ bool Sender::open(const std::string& name) {
     if (shared_ != nullptr) return true;
     shared_ = attach(mem_, name);
     if (shared_ != nullptr && control_ == nullptr) control_ = attachControl(controlMem_, name); // optional
+    if (shared_ != nullptr && ext_ == nullptr) ext_ = attachExt(extMem_, name);                 // optional
     return shared_ != nullptr;
 }
 
@@ -448,6 +493,11 @@ void Sender::write(const float* const* channels, int numChannels, int numFrames,
     for (int k = 0; k < kNumParams; ++k) s.params[k].store(vals[k], std::memory_order_relaxed);
     if (control_ != nullptr)
         control_->slots[i].trackFlags.store(packFlags(token_, p.mute, p.solo), std::memory_order_relaxed);
+    if (ext_ != nullptr) {
+        ExtSlot& e = ext_->slots[i];
+        e.fromPlugin[kExtSubSend].store(p.subSendDb, std::memory_order_relaxed);
+        if (e.fromOwner.load(std::memory_order_relaxed) != token_) e.fromOwner.store(token_, std::memory_order_release);
+    }
 
     uint64_t w = s.writePos.load(std::memory_order_relaxed);
     int done = 0;
@@ -578,6 +628,7 @@ bool Receiver::open(const std::string& name) {
     if (shared_ != nullptr) return true;
     shared_ = attach(mem_, name);
     if (shared_ != nullptr && control_ == nullptr) control_ = attachControl(controlMem_, name); // optional
+    if (shared_ != nullptr && ext_ == nullptr) ext_ = attachExt(extMem_, name);                 // optional
     return shared_ != nullptr;
 }
 
@@ -630,6 +681,7 @@ bool Sender::takeMix(MixChange& out) noexcept {
     p.reverbSendDb = m.vals[2].load(std::memory_order_relaxed);
     p.stereoWidthDeg = m.vals[3].load(std::memory_order_relaxed);
     p.distanceAmount = m.vals[4].load(std::memory_order_relaxed);
+    if (ext_ != nullptr) p.subSendDb = ext_->slots[i].toPlugin[kExtSubSend].load(std::memory_order_relaxed);
     p = p.sanitized(); // shared memory is hostile
     out.mask = mask;
     out.gainDb = p.gainDb;
@@ -637,6 +689,8 @@ bool Sender::takeMix(MixChange& out) noexcept {
     out.reverbSendDb = p.reverbSendDb;
     out.stereoWidthDeg = p.stereoWidthDeg;
     out.distanceAmount = p.distanceAmount;
+    out.subSendDb = p.subSendDb;
+    if (ext_ == nullptr) out.mask &= ~static_cast<uint32_t>(MixChange::SubSend);
     out.mute = (raw & kMixMuteOn) != 0;
     out.solo = (raw & kMixSoloOn) != 0;
     return true;
@@ -644,7 +698,8 @@ bool Sender::takeMix(MixChange& out) noexcept {
 
 bool Receiver::requestMix(int slot, const MixChange& c) noexcept {
     if (shared_ == nullptr || control_ == nullptr || slot < 0 || slot >= kSlots) return false;
-    const uint32_t mask = c.mask & MixChange::All;
+    uint32_t mask = c.mask & MixChange::All;
+    if (ext_ == nullptr) mask &= ~static_cast<uint32_t>(MixChange::SubSend);
     const uint64_t owner = shared_->slots[slot].owner.load();
     if (owner == 0 || mask == 0) return false;
     MixSlot& m = control_->slots[slot];
@@ -657,6 +712,7 @@ bool Receiver::requestMix(int slot, const MixChange& c) noexcept {
     if (mask & MixChange::ReverbSend) m.vals[2].store(c.reverbSendDb, std::memory_order_relaxed);
     if (mask & MixChange::StereoWidth) m.vals[3].store(c.stereoWidthDeg, std::memory_order_relaxed);
     if (mask & MixChange::DistanceAmount) m.vals[4].store(c.distanceAmount, std::memory_order_relaxed);
+    if (mask & MixChange::SubSend) ext_->slots[slot].toPlugin[kExtSubSend].store(c.subSendDb, std::memory_order_relaxed);
     // Mute and solo carry their new state in the mask itself (the value slots are all taken
     // and the block must keep its size for older peers).
     uint32_t cur = m.mask.load(std::memory_order_relaxed);
@@ -683,6 +739,7 @@ std::vector<TrackInfo> Receiver::scan() const {
         t.channels = std::clamp((int)s.channels.load(), 1, kMaxChannels);
         t.params = loadParams(s);
         loadFlags(control_, i, s.owner.load(), t.params);
+        loadExt(ext_, i, s.owner.load(), t.params);
         t.sending = now - s.lastWriteMs.load() < 500;
         t.sampleRate = s.sampleRate.load();
         t.sampleRateMismatch = t.sending && appRate != 0 && s.sampleRate.load() != appRate;
@@ -723,6 +780,7 @@ int Receiver::read(int slot, float* const* out, int numFrames, TrackParams& para
     }
     params = loadParams(s);
     loadFlags(control_, slot, owner, params);
+    loadExt(ext_, slot, owner, params);
     const int channels = std::clamp((int)s.channels.load(std::memory_order_relaxed), 1, kMaxChannels);
     const uint64_t w = s.writePos.load(std::memory_order_acquire);
     const int block = std::clamp((int)s.blockSize.load(std::memory_order_relaxed), 1, kRingFrames / 4);

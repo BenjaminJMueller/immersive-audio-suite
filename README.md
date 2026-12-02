@@ -43,7 +43,7 @@ Eine Vorlage wählen (Stereo, Quadrofonie, 5.1, 7.1.4, Ring, Kuppel, Würfel, Do
 
 ### 2 Quellen
 
-Jede Quelle ist ein Eingang des Audio-Interfaces, eine Spur aus der DAW oder ein eingebautes Testsignal (rosa Rauschen, Sinuston, Klicks). Quellen werden in der Draufsicht gezogen oder über Azimut, Elevation und Abstand gesetzt, dazu Pegel, Breite, Hall-Send und Distanzeffekt. Unter *Bewegung* läuft eine Quelle auf Wunsch von selbst: Kreisbahn, Acht, Pendel, Spirale, Auf und ab oder Zufällig, mit einstellbarem Tempo. Jedes Muster beginnt an der aktuellen Position. Jede Quelle hat in der Seitenleiste M (stumm) und S (solo).
+Jede Quelle ist ein Eingang des Audio-Interfaces, eine Spur aus der DAW oder ein eingebautes Testsignal (rosa Rauschen, Sinuston, Klicks). Quellen werden in der Draufsicht gezogen oder über Azimut, Elevation und Abstand gesetzt, dazu Pegel, Breite, Hall-Send, Sub-Send und Distanzeffekt. Unter *Bewegung* läuft eine Quelle auf Wunsch von selbst: Kreisbahn, Acht, Pendel, Spirale, Auf und ab oder Zufällig, mit einstellbarem Tempo. Jedes Muster beginnt an der aktuellen Position. Jede Quelle hat in der Seitenleiste M (stumm) und S (solo).
 
 ### 3 Raum
 
@@ -94,7 +94,7 @@ Am besten beide Wege zusammen: das iPhone für Position und Ausrichtung, danach 
 
 Es gibt zwei Plugins, als VST3 und auf dem Mac zusätzlich als AU für Logic Pro.
 
-*Raumklang Quelle* kommt auf jede Spur. Läuft die Raumklang-App, erscheint die Spur dort unter *Aus der DAW*, und die App spielt sie über ihr Audio-Interface, ganz ohne Routing. Position, Breite, Pegel, Hall-Send, Stumm und Solo sind in der DAW automatisierbar, und was in der App an der Spur geändert wird, nimmt die DAW als Automation auf. Das Plugin zeigt den Raum von oben, von vorne oder in 3D, mit den anderen Spuren blass im Hintergrund. Ohne App gibt das Plugin einen Kanal pro Lautsprecher aus; die Spur braucht dann so viele Kanäle wie das Layout Lautsprecher.
+*Raumklang Quelle* kommt auf jede Spur. Läuft die Raumklang-App, erscheint die Spur dort unter *Aus der DAW*, und die App spielt sie über ihr Audio-Interface, ganz ohne Routing. Position, Breite, Pegel, Hall-Send, Sub-Send, Stumm und Solo sind in der DAW automatisierbar, und was in der App an der Spur geändert wird, nimmt die DAW als Automation auf. Das Plugin zeigt den Raum von oben, von vorne oder in 3D, mit den anderen Spuren blass im Hintergrund. Ohne App gibt das Plugin einen Kanal pro Lautsprecher aus; die Spur braucht dann so viele Kanäle wie das Layout Lautsprecher.
 
 Die Stumm- und Solo-Tasten der DAW selbst erreichen ein Plugin nicht, weder als AU noch als VST3, und weil der Ton die Spur vor dem Kanalzug verlässt, wirken sie auf die App nicht. Deshalb hat *Raumklang Quelle* oben im Fenster eigene Tasten M und S. Sie gelten für die Spur in der App und lassen sich wie jeder andere Parameter automatisieren.
 
@@ -138,6 +138,10 @@ Jede Quelle hat eine Richtwirkung und eine Ausrichtung. Zeigt sie vom Hörplatz 
 
 Vor dem Limiter liegt ein 3D-Kompressor. Er misst den lautesten Ausgang und senkt alle Lautsprecher um denselben Betrag ab, so bleibt die räumliche Abbildung stehen. Danach begrenzt ein Limiter jeden Ausgang auf die eingestellte Ceiling.
 
+### Subwoofer und Bassmanagement
+
+Ein Lautsprecher wird in der Seitenleiste als Subwoofer markiert. Jede Quelle speist ihn über ihren Sub-Send, in der App wie im Plugin. Standard ist −∞, eine Quelle geht also erst auf den Subwoofer, wenn ihr Sub-Send aufgezogen wird. Das Panning hat darauf keinen Einfluss: Wo eine Quelle steht und wie weit weg, ändert am Subwoofer nichts, nur Pegel, Stumm, Solo und eben der Sub-Send. Der Subwoofer bekommt einen Tiefpass an der Trennfrequenz (40 bis 200 Hz, Standard 80 Hz, Linkwitz-Riley 4. Ordnung). Ohne Bassmanagement (Standard) laufen die Hauptlautsprecher im Vollbereich und der Subwoofer ergänzt sie. Eingeschaltet bekommen die Hauptlautsprecher den passenden Hochpass, dann kommt der Bass nur aus dem Subwoofer. Trennfrequenz und Sub-Pegel stehen im Schritt Ausgabe. Ohne Subwoofer im Aufbau ändert sich nichts.
+
 ### Visualisierung
 
 Zwischen jeder klingenden Quelle und ihren Lautsprechern leuchten kleine Schallteilchen. Ihre Dichte zeigt, wie viel Energie jeder Lautsprecher von der Quelle bekommt, abhängig von Verstärkung und Pegel. Der Hall erscheint in eigener Farbe als weicher Schleier, der von den Quellen zu den Lautsprechern zieht.
@@ -165,13 +169,13 @@ Dazu kommen Hörtests an echten Aufbauten, zuletzt mit zwölf Lautsprechern im R
 
 | | |
 |---|---|
-| Lautsprecher | bis 128 in der App, bis 64 je Plugin-Spur, frei platzierbar, Ausrichtung, Pegel, Verzögerung, Ausgang, Subwoofer (Tiefpass 100 Hz) |
+| Lautsprecher | bis 128 in der App, bis 64 je Plugin-Spur, frei platzierbar, Ausrichtung, Pegel, Verzögerung, Ausgang, Subwoofer mit Bassmanagement (Crossover 40 bis 200 Hz) |
 | Vorlagen | Stereo, Quadrofonie, 5.1, 7.1.4, Ring (2 bis 64), Kuppel, Würfel, Donut (Innen-/Außenring frei) |
 | Quellen | bis 64 in der App, Eingänge des Audio-Interfaces, DAW-Spuren oder Testsignale, mono oder stereo im Plugin |
 | Verfahren | VBAP (2D/3D), DBAP mit Richtwirkung, Ambisonics 3. Ordnung |
 | Hall | ein gemeinsamer Raum, FDN, Vorlagen und Regler |
 | Kopfhörer | Strukturmodell oder gemessene HRTFs aus SOFA-Dateien |
-| Ausgabe | direkt auf das Audiogerät (Core Audio, WASAPI, ASIO mit allen Kanälen des Interfaces), Routing, 3D-Kompressor, Limiter, Lautsprechertest |
+| Ausgabe | direkt auf das Audiogerät (Core Audio, WASAPI, ASIO mit allen Kanälen des Interfaces), Routing, Bassmanagement, Sub-Send je Quelle, 3D-Kompressor, Limiter, Lautsprechertest |
 | Sprachen | Deutsch (Standard), Englisch |
 | Systeme | macOS 11 oder neuer (Apple Silicon und Intel), Windows 10/11 64 Bit, Linux |
 

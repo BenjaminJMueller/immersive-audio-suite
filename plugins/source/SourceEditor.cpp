@@ -124,6 +124,12 @@ void SourceEditor::buildPage() {
     page_.add(std::make_unique<rkui::SectionHeader>(tr("Klang")), 26);
     addSlider("gain", tr("Pegel"), "dB", 1, 0, {});
     addSlider("spread", tr("Breite"), "%", 0, 0, L("Verteilt die Quelle auf mehr Lautsprecher", "Spreads the source over more speakers"));
+    {
+        auto& lfe = addSlider("subSend", L("Sub-Send", "Sub send"), "dB", 1, -80,
+                              L("Wie viel von der Spur auf den Subwoofer geht. Position und Abstand \xc3\xa4ndern daran nichts. Standard ist \xe2\x88\x92\xe2\x88\x9e (aus).",
+                                "How much of the track goes to the subwoofer. Position and distance do not change it. The default is \xe2\x88\x92\xe2\x88\x9e (off)."));
+        lfe.formatter = [](double v) { return v <= -79.9 ? juce::String::fromUTF8("\xe2\x88\x92\xe2\x88\x9e dB") : rkui::num(v, 1) + " dB"; };
+    }
 
     page_.add(std::make_unique<rkui::SectionHeader>(
                   tr("Raum"), L("Wie viel von dieser Spur in den Hall geht. Den Hall selbst stellst du in der Raumklang-App unter \xe2\x80\x9e" "3 Raum\xe2\x80\x9c ein.",

@@ -25,6 +25,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout makeLayout() {
     // before the channel fader), so the track gets its own, which the app follows.
     p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"mute", 1}, "Stumm", false));
     p.push_back(std::make_unique<juce::AudioParameterBool>(juce::ParameterID{"solo", 1}, "Solo", false));
+    // Appended last, so automation of existing projects keeps pointing at the right parameters.
+    p.push_back(std::make_unique<P>(juce::ParameterID{"subSend", 1}, "Sub-Send", juce::NormalisableRange<float>(-80.0f, 10.0f, 0.1f), -80.0f, A().withLabel("dB")));
     return {p.begin(), p.end()};
 }
 
@@ -46,6 +48,7 @@ SourceProcessor::SourceProcessor()
     route_ = params.getRawParameterValue("route");
     mute_ = params.getRawParameterValue("mute");
     solo_ = params.getRawParameterValue("solo");
+    subSend_ = params.getRawParameterValue("subSend");
     reloadSetup(true);
     housekeeping(); // connect to the app right away
     startTimer(40);
@@ -146,6 +149,9 @@ void SourceProcessor::applyEngineConfig() {
     engine.setConfig(c);
     engine.setReverb(s.reverb);
     engine.reverbWetDb = s.reverbWetDb;
+    engine.bassManagement = s.bassManagement;
+    engine.crossoverHz = s.crossoverHz;
+    engine.subLevelDb = s.subLevelDb;
     engine.limiterEnabled = false;
 }
 
@@ -203,6 +209,7 @@ void SourceProcessor::timerCallback() {
         if (mix.mask & M::Gain) applyFromApp("gain", mix.gainDb, now);
         if (mix.mask & M::Spread) applyFromApp("spread", mix.spread * 100.0f, now);
         if (mix.mask & M::ReverbSend) applyFromApp("reverbSend", mix.reverbSendDb, now);
+        if (mix.mask & M::SubSend) applyFromApp("subSend", mix.subSendDb, now);
         if (mix.mask & M::StereoWidth) applyFromApp("stereoWidth", mix.stereoWidthDeg, now);
         if (mix.mask & M::Mute) applyFromApp("mute", mix.mute ? 1.0f : 0.0f, now);
         if (mix.mask & M::Solo) applyFromApp("solo", mix.solo ? 1.0f : 0.0f, now);
@@ -256,6 +263,7 @@ void SourceProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiB
         tp.spread = spread_->load() * 0.01f;
         tp.gainDb = gain_->load();
         tp.reverbSendDb = send_->load();
+        tp.subSendDb = subSend_->load();
         tp.stereoWidthDeg = width_->load();
         tp.distanceAmount = distAmt_->load() * 0.01f;
         tp.mute = mute_->load() >= 0.5f;
@@ -279,6 +287,7 @@ void SourceProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiB
     tp.spread = spread_->load() * 0.01f;
     tp.gainDb = gain_->load();
     tp.reverbSendDb = send_->load();
+    tp.subSendDb = subSend_->load();
     tp.stereoWidthDeg = width_->load();
     tp.distanceAmount = distAmt_->load() * 0.01f;
     tp.mute = mute_->load() >= 0.5f; // solo needs the other tracks: only the app can do it

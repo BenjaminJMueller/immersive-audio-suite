@@ -103,6 +103,7 @@ private:
     std::atomic<float>* spread_ = nullptr;
     std::atomic<float>* gain_ = nullptr;
     std::atomic<float>* send_ = nullptr;
+    std::atomic<float>* subSend_ = nullptr;
     std::atomic<float>* width_ = nullptr;
     std::atomic<float>* distAmt_ = nullptr;
     std::atomic<float>* route_ = nullptr;

@@ -154,6 +154,7 @@ juce::var sourceToVar(const SourceInfo& x) {
     so->setProperty("gainDb", x.gainDb);
     so->setProperty("spread", x.spread);
     so->setProperty("reverbSendDb", x.reverbSendDb);
+    so->setProperty("subSendDb", x.subSendDb);
     so->setProperty("distanceAmount", x.distanceAmount);
     so->setProperty("yaw", x.yawDeg);
     so->setProperty("directivity", x.directivity);
@@ -175,6 +176,7 @@ SourceInfo sourceFromVar(const juce::var& e, int index) {
     x.gainDb = getF(e, "gainDb", 0.0f, -80.0f, 12.0f);
     x.spread = getF(e, "spread", 0.0f, 0.0f, 1.0f);
     x.reverbSendDb = getF(e, "reverbSendDb", -12.0f, -80.0f, 6.0f);
+    x.subSendDb = getF(e, "subSendDb", -80.0f, -80.0f, 10.0f);
     x.distanceAmount = getF(e, "distanceAmount", 1.0f, 0.0f, 2.0f);
     x.yawDeg = getF(e, "yaw", 0.0f, -180.0f, 180.0f);
     x.directivity = getF(e, "directivity", 0.0f, 0.0f, 1.0f);
@@ -295,6 +297,9 @@ juce::var sceneToVar(const Scene& s) {
     o->setProperty("compReleaseMs", s.compReleaseMs);
     o->setProperty("compKneeDb", s.compKneeDb);
     o->setProperty("compMakeupDb", s.compMakeupDb);
+    o->setProperty("bassManagement", s.bassManagement);
+    o->setProperty("crossoverHz", s.crossoverHz);
+    o->setProperty("subLevelDb", s.subLevelDb);
     o->setProperty("headphones", s.headphones);
     o->setProperty("binaural", s.binaural);
     o->setProperty("hrtfMeasured", s.hrtfMeasured);
@@ -341,6 +346,9 @@ Scene sceneFromVar(const juce::var& v) {
     s.compReleaseMs = getF(v, "compReleaseMs", 150.0f, 5.0f, 2000.0f);
     s.compKneeDb = getF(v, "compKneeDb", 6.0f, 0.0f, 24.0f);
     s.compMakeupDb = getF(v, "compMakeupDb", 0.0f, 0.0f, 24.0f);
+    s.bassManagement = getB(v, "bassManagement", false);
+    s.crossoverHz = getF(v, "crossoverHz", 80.0f, 40.0f, 200.0f);
+    s.subLevelDb = getF(v, "subLevelDb", 0.0f, -40.0f, 12.0f);
     s.headphones = getB(v, "headphones", false);
     s.binaural = getB(v, "binaural", false);
     s.hrtfMeasured = getB(v, "hrtfMeasured", false);
@@ -463,6 +471,9 @@ bool readSharedSetup(Scene& s) {
     s.dbapDirectivity = loaded.dbapDirectivity;
     s.reverb = loaded.reverb;
     s.reverbWetDb = loaded.reverbWetDb;
+    s.bassManagement = loaded.bassManagement;
+    s.crossoverHz = loaded.crossoverHz;
+    s.subLevelDb = loaded.subLevelDb;
     return true;
 }
 

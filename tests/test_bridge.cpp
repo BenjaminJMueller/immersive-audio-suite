@@ -41,6 +41,7 @@ struct Names {
     ~Names() {
         SharedMemory::unlink(name);
         SharedMemory::unlink(name + "-ctl");
+        SharedMemory::unlink(name + "-ext");
     }
 };
 
@@ -365,6 +366,54 @@ TEST_CASE("bridge: mute and solo travel both ways and never stick to the next ow
     REQUIRE(tracks.size() == 1);
     CHECK_FALSE(tracks[0].params.mute);
     CHECK_FALSE(tracks[0].params.solo);
+}
+
+TEST_CASE("bridge: the sub send travels both ways and never sticks to the next owner") {
+    Names nm;
+    Sender tx;
+    Receiver rx;
+    REQUIRE(tx.open(nm.name));
+    REQUIRE(rx.open(nm.name));
+    const int slot = tx.claim();
+    REQUIRE(slot >= 0);
+    tx.heartbeat("Kick");
+    std::vector<float> a(64, 0.1f);
+    const float* in[1] = {a.data()};
+    TrackParams p;
+    p.subSendDb = -4.0f;
+    tx.write(in, 1, 64, 48000.0, p);
+    auto tracks = rx.scan();
+    REQUIRE(tracks.size() == 1);
+    CHECK(tracks[0].params.subSendDb == doctest::Approx(-4.0f));
+
+    // App -> plugin, together with an older value: both arrive in one take.
+    MixChange c;
+    c.mask = MixChange::SubSend | MixChange::Gain;
+    c.subSendDb = 3.0f;
+    c.gainDb = -2.0f;
+    REQUIRE(rx.requestMix(slot, c));
+    MixChange m;
+    REQUIRE(tx.takeMix(m));
+    CHECK(m.mask == (MixChange::SubSend | MixChange::Gain));
+    CHECK(m.subSendDb == doctest::Approx(3.0f));
+    CHECK_FALSE(m.mute); // the sub send bit is not mistaken for mute or solo
+    CHECK_FALSE(m.solo);
+
+    c.mask = MixChange::SubSend;
+    c.subSendDb = NAN;
+    REQUIRE(rx.requestMix(slot, c));
+    REQUIRE(tx.takeMix(m));
+    CHECK(m.subSendDb == doctest::Approx(-80.0f)); // garbage falls back to the default (off)
+
+    // The next plugin in this slot starts with the default, not with the old value.
+    tx.release();
+    Sender next;
+    REQUIRE(next.open(nm.name));
+    REQUIRE(next.claim() == slot);
+    next.heartbeat("Neu");
+    tracks = rx.scan();
+    REQUIRE(tracks.size() == 1);
+    CHECK(tracks[0].params.subSendDb == doctest::Approx(-80.0f));
 }
 
 TEST_CASE("bridge: slots are limited and freed slots are reused") {

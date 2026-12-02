@@ -42,6 +42,9 @@ struct SourceControl {
     std::atomic<float> directivity{0.0f};
     /// Delays the source by its distance (about 3 ms per metre), so movement shifts the pitch.
     std::atomic<bool> doppler{false};
+    /// How much of the source goes to the subwoofers (low-passed at the crossover frequency).
+    /// Independent of position and distance: panning never changes the sub. -80 dB or less is off.
+    std::atomic<float> subSendDb{-80.0f};
     std::atomic<bool> mute{false};
     std::atomic<bool> solo{false};
     std::atomic<uint32_t> version{0};
@@ -96,7 +99,13 @@ public:
     std::atomic<float> compressorReleaseMs{150.0f};
     std::atomic<float> compressorKneeDb{6.0f};
     std::atomic<float> compressorMakeupDb{0.0f};
-    std::atomic<float> subLevelDb{-6.0f};
+    // Subwoofers: each source feeds them through its sub send, low-passed at the crossover
+    // frequency (4th order Linkwitz-Riley), independent of its position. Bass management
+    // (speakers only) adds the matching high-pass on the main speakers; off, they play full range.
+    // Without a subwoofer in the layout nothing changes.
+    std::atomic<bool> bassManagement{false};
+    std::atomic<float> crossoverHz{80.0f};   // 40..200 Hz
+    std::atomic<float> subLevelDb{0.0f};     // level of the subwoofer feed
     /// Plays pink noise on one speaker (index into the layout) for setup checks. -1 = off.
     std::atomic<int> speakerTest{-1};
     /// Monitoring mute of one output (speaker index), with a short ramp. Any thread.
@@ -140,6 +149,7 @@ private:
     void processChunk(const float* const* inputs, int numInputs, float* const* outputs, int numOutputs,
                       int offset, int n) noexcept;
     void resetSourceState() noexcept;
+    void resetBassFilters() noexcept; // high-passes of the main speakers
 
     double sampleRate_ = 48000.0;
     int maxBlock_ = kDefaultMaxBlock;
@@ -190,7 +200,7 @@ private:
     std::vector<float> inputCopy_;   // kMaxInputs x maxBlock
     std::vector<float> mix_;         // kMaxSpeakers x maxBlock
     std::vector<float> reverbBus_;   // maxBlock
-    std::vector<float> subBus_;      // maxBlock
+    std::vector<float> subBus_;      // maxBlock: sub sends of all sources
     std::vector<float> srcTmp_;      // maxBlock
     std::vector<float> outTmp_;      // 2 x maxBlock (headphones)
     std::vector<float> directTmp_;   // maxBlock: direct sound after directivity
@@ -210,7 +220,12 @@ private:
     float wetCur_ = 0.0f;
     enum class Fade { Running, Out, In } fade_ = Fade::Running;
     float fadeGain_ = 1.0f;
-    float subLp_[2][2] = {};
+    // Linkwitz-Riley filters (two cascaded Butterworth stages, double precision state).
+    struct Lr4State { double z[2][2] = {}; };
+    std::array<Lr4State, kMaxSpeakers> mainHp_{};
+    Lr4State subLp_;
+    float bmCur_ = 0.0f;  // blend of the bass management, ramps on and off without clicks
+    int subHold_ = 0;     // samples the sub low-pass keeps running after the last send
 
     std::array<std::atomic<float>, kMaxSpeakers> outPeak_;
     std::array<std::atomic<float>, kMaxSpeakers> limiterGr_; // 1 - smallest gain since last take
