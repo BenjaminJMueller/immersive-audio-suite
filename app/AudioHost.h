@@ -37,6 +37,8 @@ public:
     juce::String start(const juce::XmlElement* savedState, bool withInputs);
     /// Message thread: opens (or closes) the inputs of the current device.
     juce::String setInputsEnabled(bool on);
+    /// Windows: the ASIO driver of a real interface (not a wrapper like ASIO4ALL), or empty.
+    juce::String preferredAsioDriver();
     bool inputsEnabled() const noexcept { return inputsEnabled_; }
     void stop();
     /// Message thread: remembers the device the user chose, so it can be reopened later.

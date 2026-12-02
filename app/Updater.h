@@ -1,7 +1,8 @@
 // Automatic updates without an Apple developer account, like Projection Studio:
 // read latest.json from the newest GitHub release -> newer build? -> ask -> download
 // and check SHA-256 -> macOS: swap the app bundle (and the plugins) after quitting
-// and start again; Windows: replace the exe (plugins with administrator rights).
+// and start again; Windows: run the installer silently after quitting (older feeds:
+// replace the exe, plugins with administrator rights).
 // Every step is shown in a sheet over the window; the install script writes
 // Update.log and Update-Status.txt next to the autosave, and the next start
 // reports a failed install. The update files are made by CI (.github/workflows/ci.yml, job "release").

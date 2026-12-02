@@ -171,7 +171,7 @@ On top of that come listening tests on real setups, most recently with twelve sp
 | Methods | VBAP (2D/3D), DBAP with directivity, 3rd-order Ambisonics |
 | Reverb | one shared room, FDN, presets and controls |
 | Headphones | structural model or measured HRTFs from SOFA files |
-| Output | directly to the audio device (Core Audio, WASAPI, ASIO when built with the SDK), routing, 3D compressor, limiter, speaker test |
+| Output | directly to the audio device (Core Audio, WASAPI, ASIO with every channel of the interface), routing, 3D compressor, limiter, speaker test |
 | Languages | German (default), English |
 | Systems | macOS 11 or later (Apple Silicon and Intel), Windows 10/11 64-bit, Linux |
 
