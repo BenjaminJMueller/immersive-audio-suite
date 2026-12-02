@@ -43,7 +43,7 @@ Pick a preset (stereo, quad, 5.1, 7.1.4, ring, dome, cube, donut) or place and d
 
 ### 2 Sources
 
-Each source is an input of the audio interface, a track from the DAW or a built-in test signal (pink noise, sine, clicks). Sources are dragged in the top view or set with azimuth, elevation and distance, plus level, width, reverb send and distance effect. Under *Motion* a source can move by itself: orbit, figure eight, pendulum, spiral, up and down or random, at an adjustable tempo. Every pattern starts at the current position. Every source has M (mute) and S (solo) in the sidebar.
+Each source is an input of the audio interface, a track from the DAW or a built-in test signal (pink noise, sine, clicks). Sources are dragged in the top view or set with azimuth, elevation and distance, plus level, width, reverb send, sub send and distance effect. Under *Motion* a source can move by itself: orbit, figure eight, pendulum, spiral, up and down or random, at an adjustable tempo. Every pattern starts at the current position. Every source has M (mute) and S (solo) in the sidebar.
 
 ### 3 Room
 
@@ -94,7 +94,7 @@ Best use both together: the iPhone for position and aim, then the microphone in 
 
 There are two plugins, as VST3 and on the Mac also as AU for Logic Pro.
 
-*Raumklang Quelle* (source) goes on every track. When the Raumklang app runs, the track appears there under *From the DAW*, and the app plays it through its audio interface, without any routing. Position, width, level, reverb send, mute and solo can be automated in the DAW, and whatever is changed on the track in the app is recorded by the DAW as automation. The plugin shows the room from above, from the front or in 3D, with the other tracks dimmed in the background. Without the app, the plugin outputs one channel per speaker; the track then needs as many channels as the layout has speakers.
+*Raumklang Quelle* (source) goes on every track. When the Raumklang app runs, the track appears there under *From the DAW*, and the app plays it through its audio interface, without any routing. Position, width, level, reverb send, sub send, mute and solo can be automated in the DAW, and whatever is changed on the track in the app is recorded by the DAW as automation. The plugin shows the room from above, from the front or in 3D, with the other tracks dimmed in the background. Without the app, the plugin outputs one channel per speaker; the track then needs as many channels as the layout has speakers.
 
 The DAW's own mute and solo buttons do not reach a plugin, neither as AU nor as VST3, and since the audio leaves the track before the channel strip, they would have no effect on the app. A control surface, however, is told about these buttons by every common DAW. The app therefore registers as a Mackie Control with three extenders (XT), 32 channels in total, on the virtual MIDI ports *Raumklang 1* to *Raumklang 4*. It reads the channel names and the mute and solo LEDs from them and assigns them by name to the tracks that carry *Raumklang Quelle*. The DAW's faders and buttons stay untouched; the app only sends the replies to the detection.
 
@@ -140,6 +140,10 @@ Every source has a directivity and an orientation. When it points away from the 
 
 Before the limiter sits a 3D compressor. It measures the loudest output and lowers all speakers by the same amount, so the spatial image stays in place. Then a limiter caps every output at the set ceiling.
 
+### Subwoofer and bass management
+
+A speaker is marked as subwoofer in the sidebar. Every source feeds it through its sub send, in the app as well as in the plugin. The default is −∞, so a source only reaches the subwoofer once its sub send is raised. Panning has no influence on it: where a source is and how far away does not change the subwoofer, only level, mute, solo and the sub send itself. The subwoofer gets a low-pass at the crossover frequency (40 to 200 Hz, 80 Hz by default, 4th order Linkwitz-Riley). Without bass management (the default) the main speakers run full range and the subwoofer adds to them. Switched on, the main speakers get the matching high-pass, so the bass only comes from the subwoofer. Crossover and sub level are in the Output step. Without a subwoofer in the setup nothing changes.
+
 ### Visualisation
 
 Small sound particles glow between every playing source and its speakers. Their density shows how much energy each speaker receives from the source, depending on gain and level. The reverb appears in its own colour as a soft haze drifting from the sources to the speakers.
@@ -167,13 +171,13 @@ On top of that come listening tests on real setups, most recently with twelve sp
 
 | | |
 |---|---|
-| Speakers | up to 128 in the app, up to 64 per plugin track, freely placed, orientation, level, delay, output, subwoofer (100 Hz low-pass) |
+| Speakers | up to 128 in the app, up to 64 per plugin track, freely placed, orientation, level, delay, output, subwoofer with bass management (crossover 40 to 200 Hz) |
 | Presets | stereo, quad, 5.1, 7.1.4, ring (2 to 64), dome, cube, donut (inner/outer ring adjustable) |
 | Sources | up to 64 in the app, audio interface inputs, DAW tracks or test signals, mono or stereo in the plugin |
 | Methods | VBAP (2D/3D), DBAP with directivity, 3rd-order Ambisonics |
 | Reverb | one shared room, FDN, presets and controls |
 | Headphones | structural model or measured HRTFs from SOFA files |
-| Output | directly to the audio device (Core Audio, WASAPI, ASIO with every channel of the interface), routing, 3D compressor, limiter, speaker test |
+| Output | directly to the audio device (Core Audio, WASAPI, ASIO with every channel of the interface), routing, bass management, sub send per source, 3D compressor, limiter, speaker test |
 | Languages | German (default), English |
 | Systems | macOS 11 or later (Apple Silicon and Intel), Windows 10/11 64-bit, Linux |
 

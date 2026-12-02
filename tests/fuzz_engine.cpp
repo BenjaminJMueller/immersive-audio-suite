@@ -65,6 +65,7 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             s.gainDb = r.f32();
             s.spread = r.f32();
             s.reverbSendDb = r.f32();
+            s.subSendDb = r.f32();
             s.distanceAmount = r.f32();
             s.touch();
             break;
@@ -74,6 +75,8 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
             engine.masterGainDb = r.f32();
             engine.reverbWetDb = r.f32();
             engine.subLevelDb = r.f32();
+            engine.crossoverHz = r.f32();
+            engine.bassManagement = r.f32() > 0.0f;
             engine.limiterEnabled = true;
             break;
         case 4: engine.collectGarbage(); break;

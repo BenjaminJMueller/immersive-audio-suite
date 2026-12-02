@@ -36,7 +36,7 @@ Die DAW soll ihren Ton ohne virtuelle Audiogeräte oder Audio-Server an die App 
 - Mehrere Räume / Hall-Zonen, Frühreflexionen abhängig von der Quellposition
 - Entzerrung (EQ) je Lautsprecher beim Einmessen. Position, Laufzeit und Pegel werden schon gemessen (Mikrofon oder iPhone).
 - Szenen und Übergänge für Theater und Installationen (Grundlage erledigt: Szenen mit Überblendzeit)
-- Bass-Management mit mehreren Subwoofern
+- Bassmanagement mit Subwoofern (erledigt: Crossover, Sub-Pegel, Sub-Send je Quelle)
 
 ## Phase 5: Veröffentlichung (1.0)
 

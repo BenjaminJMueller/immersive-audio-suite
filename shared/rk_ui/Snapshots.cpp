@@ -60,6 +60,7 @@ void blendSnapshot(Scene& out, const Scene& from, const Snapshot& to, float t) {
         o.gainDb = lerp(a.gainDb, b.gainDb, t);
         o.spread = lerp(a.spread, b.spread, t);
         o.reverbSendDb = lerp(a.reverbSendDb, b.reverbSendDb, t);
+        o.subSendDb = lerp(a.subSendDb, b.subSendDb, t);
         o.distanceAmount = lerp(a.distanceAmount, b.distanceAmount, t);
         o.directivity = lerp(a.directivity, b.directivity, t);
         // Turn the short way round.

@@ -249,6 +249,7 @@ TEST_CASE("engine: subwoofer gets low-passed signal only") {
     r.noReverb();
     r.setLayout(presets::surround51(), PannerKind::VBAP);
     r.engine.source(0).active = true;
+    r.engine.source(0).subSendDb = 0.0f;
     long long ph = 0;
     for (int i = 0; i < 30; ++i) { fillSine(r.in[0], 5000, 0.5f, 48000, ph); r.run(512); r.engine.collectGarbage(); }
     fillSine(r.in[0], 5000, 0.5f, 48000, ph);
@@ -256,6 +257,89 @@ TEST_CASE("engine: subwoofer gets low-passed signal only") {
     const double highOnSub = r.rms(3, 4096);
     for (int i = 0; i < 10; ++i) { fillSine(r.in[0], 50, 0.5f, 48000, ph); r.run(4096); }
     CHECK(r.rms(3, 4096) > 20.0 * highOnSub);
+}
+
+namespace {
+// 5.1 with one source on the left speaker, a sine at `hz`; returns the RMS of speaker `ch`.
+double bassRms(Rig& r, double hz, int ch) {
+    long long ph = 0;
+    for (int i = 0; i < 20; ++i) { fillSine(r.in[0], hz, 0.5f, 48000, ph); r.run(512); r.engine.collectGarbage(); }
+    for (int i = 0; i < 6; ++i) { fillSine(r.in[0], hz, 0.5f, 48000, ph); r.run(4096); }
+    fillSine(r.in[0], hz, 0.5f, 48000, ph);
+    r.run(4096);
+    return r.rms(ch, 4096);
+}
+} // namespace
+
+TEST_CASE("engine: bass management high-passes the main speakers, the sub gets the bass") {
+    auto make = [](bool bm) {
+        auto r = std::make_unique<Rig>(1, 6);
+        r->noReverb();
+        r->setLayout(presets::surround51(), PannerKind::VBAP);
+        r->engine.source(0).active = true;
+        r->engine.source(0).subSendDb = 0.0f;
+        r->engine.source(0).setPosition(toCartesian({30.0f, 0.0f, 3.0f})); // on L
+        r->engine.bassManagement = bm;
+        r->engine.crossoverHz = 80.0f;
+        return r;
+    };
+    // Deep bass: gone from L with bass management, on the sub in both cases.
+    const double lowLfull = bassRms(*make(false), 30.0, 0);
+    CHECK(bassRms(*make(true), 30.0, 0) < 0.15 * lowLfull);
+    CHECK(bassRms(*make(true), 30.0, 3) > 0.8 * lowLfull);
+    CHECK(bassRms(*make(false), 30.0, 3) > 0.8 * lowLfull);
+    // Mid range: untouched on L, nothing on the sub.
+    const double midL = bassRms(*make(false), 1000.0, 0);
+    CHECK(bassRms(*make(true), 1000.0, 0) == doctest::Approx(midL).epsilon(0.02));
+    CHECK(bassRms(*make(true), 1000.0, 3) < 0.01 * midL);
+}
+
+TEST_CASE("engine: the sub does not follow panning or distance, only the sub send") {
+    auto subAt = [](Vec3 pos, float spread, float sendDb) {
+        Rig r(1, 6);
+        r.noReverb();
+        r.setLayout(presets::surround51(), PannerKind::VBAP);
+        auto& c = r.engine.source(0);
+        c.active = true;
+        c.spread = spread;
+        c.subSendDb = sendDb;
+        c.setPosition(pos);
+        return bassRms(r, 40.0, 3);
+    };
+    const double ref = subAt(toCartesian({0.0f, 0.0f, 3.0f}), 0.0f, 0.0f);
+    CHECK(ref > 0.2);
+    CHECK(subAt(toCartesian({15.0f, 0.0f, 3.0f}), 0.0f, 0.0f) == doctest::Approx(ref).epsilon(0.01));   // between two speakers
+    CHECK(subAt(toCartesian({-150.0f, 0.0f, 3.0f}), 0.7f, 0.0f) == doctest::Approx(ref).epsilon(0.01)); // behind, wide
+    CHECK(subAt(toCartesian({60.0f, 0.0f, 20.0f}), 0.0f, 0.0f) == doctest::Approx(ref).epsilon(0.01));  // far away
+    CHECK(subAt(toCartesian({0.0f, 0.0f, 3.0f}), 0.0f, -6.0f) == doctest::Approx(ref * 0.501).epsilon(0.02));
+    CHECK(subAt(toCartesian({0.0f, 0.0f, 3.0f}), 0.0f, -80.0f) < 1.0e-4);
+}
+
+TEST_CASE("engine: a muted source leaves the sub, the panner never feeds it") {
+    Rig r(1, 6);
+    r.noReverb();
+    r.setLayout(presets::surround51(), PannerKind::VBAP);
+    r.engine.source(0).active = true;
+    r.engine.source(0).subSendDb = -80.0f;
+    r.engine.source(0).setPosition(toCartesian({0.0f, -20.0f, 1.8f})); // where the LFE speaker stands
+    CHECK(bassRms(r, 50.0, 3) < 1.0e-4);
+    r.engine.source(0).subSendDb = 0.0f;
+    r.engine.source(0).mute = true;
+    r.engine.source(0).touch();
+    CHECK(bassRms(r, 50.0, 3) < 1.0e-4);
+}
+
+TEST_CASE("engine: without a subwoofer the sub send changes nothing") {
+    auto run = [](float send) {
+        Rig r(1, 2);
+        r.noReverb();
+        r.setLayout(presets::stereo(), PannerKind::VBAP);
+        r.engine.source(0).active = true;
+        r.engine.source(0).subSendDb = send;
+        r.engine.source(0).touch();
+        return bassRms(r, 50.0, 0);
+    };
+    CHECK(run(0.0f) == doctest::Approx(run(-80.0f)).epsilon(1.0e-4));
 }
 
 TEST_CASE("engine: process() never allocates or frees memory") {

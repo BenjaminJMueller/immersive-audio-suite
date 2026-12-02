@@ -219,6 +219,7 @@ rk::bridge::TrackParams AudioHost::bridgeParams(int slot) const noexcept {
     p.reverbSendDb = a.send.load(std::memory_order_relaxed);
     p.stereoWidthDeg = a.width.load(std::memory_order_relaxed);
     p.distanceAmount = a.amount.load(std::memory_order_relaxed);
+    p.subSendDb = a.sub.load(std::memory_order_relaxed);
     return p;
 }
 
@@ -361,6 +362,7 @@ void AudioHost::audioDeviceIOCallbackWithContext(const float* const* inputs, int
                 a.send.store(tp.reverbSendDb, std::memory_order_relaxed);
                 a.width.store(tp.stereoWidthDeg, std::memory_order_relaxed);
                 a.amount.store(tp.distanceAmount, std::memory_order_relaxed);
+                a.sub.store(tp.subSendDb, std::memory_order_relaxed);
             }
         }
         // Measuring: calibration.process() replaces the engine output (silence + sweep on one

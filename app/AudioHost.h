@@ -119,7 +119,7 @@ private:
     std::array<std::atomic<int>, rk::kMaxSpeakers> route_{};
     std::atomic<bool> routeIdentity_{true};
     struct BridgeParamsAtomic {
-        std::atomic<float> az{0.0f}, el{0.0f}, dist{2.0f}, spread{0.0f}, gain{0.0f}, send{-12.0f}, width{60.0f}, amount{1.0f};
+        std::atomic<float> az{0.0f}, el{0.0f}, dist{2.0f}, spread{0.0f}, gain{0.0f}, send{-12.0f}, width{60.0f}, amount{1.0f}, sub{-80.0f};
     };
     std::array<BridgeParamsAtomic, rk::bridge::kSlots> bridgeParams_{};
     std::array<std::atomic<int>, rk::bridge::kSlots> dawMuteSolo_{}; // bit 0 mute, bit 1 solo
