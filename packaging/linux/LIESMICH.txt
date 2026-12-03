@@ -1,0 +1,18 @@
+Raumklang für Linux
+
+Gebaut auf Ubuntu 24.04 (x86_64). Läuft auf Distributionen mit gleich neuer oder neuerer
+glibc, zum Beispiel Ubuntu 24.04, Debian 13 oder Fedora 40.
+
+1. Archiv entpacken und im Ordner ./install.sh ausführen. Ohne Administratorrechte:
+   die App kommt nach ~/.local/share/raumklang und ins Anwendungsmenü,
+   die VST3-Plugins nach ~/.vst3.
+2. Raumklang aus dem Menü starten oder im Terminal mit „raumklang“.
+3. DAW neu starten. Die Plugins heißen Raumklang Quelle und Raumklang Return.
+
+Ohne Installation geht es auch: ./Raumklang direkt aus dem Ordner starten.
+Entfernen: ./install.sh --remove
+
+Audio läuft über ALSA oder JACK (unter PipeWire über pipewire-jack).
+Benötigt werden die üblichen Bibliotheken eines Desktops: ALSA, FreeType, Fontconfig, X11.
+Updates kommen unter Linux nicht automatisch: neue Version von der Download-Seite laden
+und install.sh erneut ausführen.

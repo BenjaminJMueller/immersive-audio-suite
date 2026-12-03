@@ -509,6 +509,8 @@ const std::map<std::string, const char*>& english() {
         {"mit Signal", "with signal"},
         {"rund um den Hörplatz", "around the listening spot"},
         {"von", "of"},
+        {"Über Raumklang", "About Raumklang"},
+        {"eigener Build", "local build"},
         {"Das Update wird installiert. Windows fragt einmal nach Administratorrechten.", "The update is being installed. Windows asks once for administrator rights."},
         {"Wahrscheinlich wurde die Frage nach Administratorrechten abgelehnt. Das Setup lässt sich auch von der Download-Seite laden und von Hand starten.", "Probably the request for administrator rights was declined. The setup can also be downloaded from the download page and started by hand."},
         {"ASIO zeigt alle Kanäle eines Mehrkanal-Interfaces, Windows Audio nur die Stereopaare der WDM-Geräte.", "ASIO shows every channel of a multichannel interface, Windows Audio only the stereo pairs of the WDM devices."},

@@ -2,19 +2,17 @@
 
 Language: [Deutsch](README.md), English
 
-Raumklang is a free tool for spatial audio on macOS and Windows. It places sound sources freely in space on any number of speakers, from a stereo pair through rings, domes and 7.1.4 to a *donut*, where two speaker rings face each other. It also has reverb, headphone playback (binaural, also with measured HRTFs from SOFA files) and two plugins for the DAW. An audio interface is all you need: the app talks to it directly, no extra routing software is required.
+Raumklang is a free tool for spatial audio on macOS, Windows and Linux. It places sound sources freely in space on any number of speakers, from a stereo pair through rings and domes to 7.1.4, also without a central listening spot. It also has reverb, headphone playback (binaural, also with measured HRTFs from SOFA files) and two plugins for the DAW. An audio interface is all you need: the app talks to it directly, no extra routing software is required.
 
 ![Speakers](docs/screenshots/01-lautsprecher.png)
 
 > Raumklang is an early version (0.1) and was [developed with AI](#developed-with-ai). It has been used in practice with twelve speakers in a ring. Bugs and gaps are possible, see [Features and limits](#features-and-limits). If it helps someone with their own project, I'm glad.
 
-Download: [latest version for macOS (.dmg) and Windows (.zip)](https://github.com/BenjaminJMueller/immersive-audio-suite/releases/latest), plus the [installation notes](#installation).
+Download: [latest version for macOS (.dmg), Windows (setup) and Linux (.tar.gz)](https://github.com/BenjaminJMueller/immersive-audio-suite/releases/latest), plus the [installation notes](#installation).
 
 ## Background
 
 Raumklang grew out of teaching. Seminars and installations work with multichannel setups that change from project to project: a ring in a seminar room, a dome, speakers around a central column. Students are meant to shape sound in space with them, usually without prior experience in multichannel audio and on their own computers.
-
-A special case is the *donut*: two speaker rings facing each other, the inner one pointing outwards and the outer one pointing inwards, with the audience in between. Such a setup has no central listening spot, which is exactly what common methods like VBAP assume.
 
 ## Goals
 
@@ -28,7 +26,7 @@ This led to the requirements for this tool:
 
 - stable: no crash during operation, not even with nonsensical input, faulty plugins or device changes, with automated tests on all systems
 - no extra software: the app talks to the audio interface directly, the plugins work inside the DAW
-- flexible speaker setups up to the donut, with understandable feedback on whether the layout works
+- flexible speaker setups, also without a central listening spot, with understandable feedback on whether the layout works
 - reverb and headphone playback in one place, so work is possible without speakers too
 - runs on a normal computer under macOS and Windows, understandable for students without prior experience
 - free and open source, no licence costs
@@ -192,7 +190,9 @@ Known limits:
 
 On macOS (11 or later, Apple silicon and Intel) open `Raumklang-<version>-mac.dmg` and drag *Raumklang.app* to *Applications*. On first launch the app installs the plugins itself (AU for Logic and GarageBand, VST3, into your user folder); to reinstall use *Help → Install plugins*. The app is not notarised yet: on first launch use *System Settings → Privacy & Security → Open Anyway* (up to macOS 14: right-click → Open).
 
-On Windows (10 or later) unzip `Raumklang-<version>-Windows.zip`, start *Raumklang.exe* and double-click *Plugins installieren.bat* (asks for administrator rights; the VST3 plugins go to `C:\Program Files\Common Files\VST3`). If SmartScreen says "Windows protected your PC": *More info → Run anyway*.
+On Windows (10 or later) run `Raumklang-<version>-Windows-Setup.exe`. The setup installs the app to `C:\Program Files\Raumklang` and the VST3 plugins to `C:\Program Files\Common Files\VST3` (asks for administrator rights), adds a Start menu entry and can be removed under *Settings → Apps*. If SmartScreen says "Windows protected your PC": *More info → Run anyway*. Without installing, use `Raumklang-<version>-Windows.zip`: unzip, start *Raumklang.exe* and double-click *Plugins installieren.bat* for the plugins. Open multichannel interfaces with ASIO under *Output → Driver* to get every channel on its own.
+
+On Linux (x86_64, built on Ubuntu 24.04, runs on distributions with the same or a newer glibc) unpack `Raumklang-<version>-Linux-x86_64.tar.gz` and run `./install.sh` in the folder. No installer is needed and the script needs no administrator rights: the app goes to `~/.local/share/raumklang` and into the application menu, the VST3 plugins to `~/.vst3`. `./install.sh --remove` removes everything. Audio runs through ALSA or JACK, with PipeWire through pipewire-jack. On Linux the app does not update itself.
 
 The DAW and the app must run at the same sample rate. Every change on `main` replaces the download with the newest version. The app checks for a new version once a day and, after asking, updates itself and the plugins (*Help → Check for updates*). Download and updates only work while the repository is public.
 
