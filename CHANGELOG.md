@@ -2,6 +2,11 @@
 
 ## Unveröffentlicht
 
+- Doppler ohne Knackser: Lag die Laufzeit einer Quelle knapp über einer ganzen Zahl von Samples, las der Doppler-Effekt bei jedem Umlauf seiner Verzögerungsleitung ein Sample aus der Leitung einer anderen Quelle. Das war als einzelner Knackser mit dem Signal einer fremden Spur zu hören und ist behoben.
+- Lautsprecher stumm und solo: Die Blende dauert jetzt immer 10 ms. Bisher lief sie über einen Audioblock, bei kleinen Puffern von 32 oder 64 Samples also in unter 1,5 ms, was knacken konnte.
+- SOFA-Datei ins Fenster ziehen: Eine .sofa-Datei auf dem Fenster wird als HRTF-Satz übernommen. Die Ausgabe bleibt dabei, wie sie ist.
+- Zuletzt verwendete SOFA-Dateien: Unter HRTF stehen die letzten sechs Dateien zur Wahl, ein Klick wechselt zwischen ihnen, etwa zum Vergleich zweier Köpfe.
+- SOFA-Datei neben dem Projekt: Fehlt der gespeicherte Pfad, etwa auf einem anderen Rechner, nimmt Raumklang eine gleichnamige Datei aus dem Ordner des Projekts.
 - Über Raumklang: Im Hilfe-Menü (und auf dem Mac im App-Menü) zeigt ein Fenster App-Symbol, Version mit Build-Nummer und Copyright.
 - Linux-Download: Jedes Release enthält Raumklang-…-Linux-x86_64.tar.gz mit App, VST3-Plugins und install.sh, das ohne Administratorrechte installiert (Anwendungsmenü, ~/.vst3). README verlinkt Setup für Windows und Linux.
 - Subwoofer unabhängig vom Panning: Jede Quelle speist den Subwoofer über ihren Sub-Send (Standard −∞, also aus), Position und Abstand ändern daran nichts. Tiefpass an der Trennfrequenz, Linkwitz-Riley 4. Ordnung, Trennfrequenz 40 bis 200 Hz (Standard 80 Hz) und Sub-Pegel im Schritt Ausgabe.

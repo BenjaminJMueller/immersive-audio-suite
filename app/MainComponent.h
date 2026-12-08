@@ -62,6 +62,10 @@ private:
     /// Starts loading the scene's SOFA file in the background when headphones need it.
     void ensureHrirs();
     void chooseSofaFile(bool revertIfCancelled);
+    /// Takes a SOFA file as the measured HRTF set and remembers it among the recently used ones.
+    void useSofaFile(const juce::File& file);
+    /// Recently used SOFA files that still exist, newest first, without the current one.
+    juce::StringArray recentSofaFiles() const;
     /// Opens the interface inputs once something needs them (asks for microphone access on macOS once).
     void ensureInputs();
     bool micRequested_ = false;

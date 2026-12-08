@@ -627,8 +627,16 @@ void MainComponent::ensureHrirs() {
     const juce::String path = scene_.hrtfFile;
     if (path == hrirsPath_ || path == hrirsLoading_) return;
     hrirsLoading_ = path;
-    juce::Thread::launch([path, alive = alive_, sp = juce::Component::SafePointer<MainComponent>(this)] {
-        auto result = std::make_shared<rkui::SofaResult>(rkui::loadSofa(juce::File(path)));
+    // A project from another computer names a path that does not exist here: then a file of
+    // the same name next to the project counts, so project and SOFA file travel together.
+    juce::File file = juce::File::isAbsolutePath(path) ? juce::File(path) : juce::File();
+    if (!file.existsAsFile() && projectFile_ != juce::File()) {
+        const juce::String name = path.fromLastOccurrenceOf("/", false, false).fromLastOccurrenceOf("\\", false, false);
+        const juce::File beside = projectFile_.getSiblingFile(name);
+        if (name.isNotEmpty() && beside.existsAsFile()) file = beside;
+    }
+    juce::Thread::launch([path, file, alive = alive_, sp = juce::Component::SafePointer<MainComponent>(this)] {
+        auto result = std::make_shared<rkui::SofaResult>(rkui::loadSofa(file));
         juce::MessageManager::callAsync([path, result, alive, sp] {
             if (!alive->load() || sp == nullptr) return;
             auto& self = *sp;
@@ -660,13 +668,34 @@ void MainComponent::chooseSofaFile(bool revertIfCancelled) {
                                   }
                                   return;
                               }
-                              sp->scene_.hrtfFile = f.getFullPathName();
-                              sp->scene_.hrtfMeasured = true;
-                              sp->hrirsPath_.clear(); // load again, the file may have changed
-                              sp->applyScene(true);
-                              sp->commit();
-                              sp->rebuildInspector();
+                              sp->useSofaFile(f);
                           });
+}
+
+void MainComponent::useSofaFile(const juce::File& file) {
+    const juce::String path = file.getFullPathName();
+    juce::StringArray recent;
+    recent.addLines(settings_->getValue("recentSofa"));
+    recent.removeString(path);
+    recent.insert(0, path);
+    while (recent.size() > 6) recent.remove(recent.size() - 1);
+    settings_->setValue("recentSofa", recent.joinIntoString("\n"));
+    settings_->saveIfNeeded();
+    scene_.hrtfFile = path;
+    scene_.hrtfMeasured = true;
+    hrirsPath_.clear(); // load again, the file may have changed
+    applyScene(true);
+    commit();
+    rebuildInspector();
+}
+
+juce::StringArray MainComponent::recentSofaFiles() const {
+    juce::StringArray recent, out;
+    recent.addLines(settings_->getValue("recentSofa"));
+    for (const auto& path : recent)
+        if (path.isNotEmpty() && path != scene_.hrtfFile && juce::File::isAbsolutePath(path) && juce::File(path).existsAsFile())
+            out.add(path);
+    return out;
 }
 
 void MainComponent::commit() {
@@ -1576,8 +1605,15 @@ void MainComponent::buildOutputPage() {
                 inspector_.add(std::move(card), cardH);
             }
             const juce::String status = loading ? tr("Wird geladen …") : (hrirs_ != nullptr && hrirsPath_ == scene_.hrtfFile ? hrirsSummary_ : juce::String());
-            auto list = std::make_unique<rkui::ActionList>(std::vector<rkui::ActionList::Action>{
-                {tr("Andere SOFA-Datei wählen"), status, [this] { chooseSofaFile(false); }}});
+            std::vector<rkui::ActionList::Action> actions{{tr("Andere SOFA-Datei wählen"), status, [this] { chooseSofaFile(false); }}};
+            // One click back to a file used before, e.g. to compare two heads.
+            for (const auto& path : recentSofaFiles())
+                actions.push_back({juce::File(path).getFileName(), tr("Zuletzt verwendet"), [this, path] {
+                                       juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this), path] {
+                                           if (sp) sp->useSofaFile(juce::File(path));
+                                       });
+                                   }});
+            auto list = std::make_unique<rkui::ActionList>(std::move(actions));
             const int h = list->idealHeight();
             inspector_.add(std::move(list), h);
         }
@@ -3006,11 +3042,23 @@ void MainComponent::chooseSurveyFile() {
 
 bool MainComponent::isInterestedInFileDrag(const juce::StringArray& files) {
     for (const auto& f : files)
-        if (f.endsWithIgnoreCase(".raumklang-messung") || f.endsWithIgnoreCase(".json")) return true;
+        if (f.endsWithIgnoreCase(".raumklang-messung") || f.endsWithIgnoreCase(".json") || f.endsWithIgnoreCase(".sofa")) return true;
     return false;
 }
 
 void MainComponent::filesDropped(const juce::StringArray& files, int, int) {
+    for (const auto& f : files)
+        if (f.endsWithIgnoreCase(".sofa")) {
+            // A SOFA file dropped on the window becomes the measured HRTF set. The output
+            // itself stays as it is: switching a running speaker setup to headphones is
+            // the user's decision.
+            if (step_ != StepOutput) setStep(StepOutput);
+            useSofaFile(juce::File(f));
+            if (!scene_.headphones)
+                juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, tr("SOFA-Datei übernommen"),
+                                                       tr("Die HRTFs aus der Datei gelten, sobald unter Ausgabe ein Kopfhörer-Weg gewählt ist."));
+            return;
+        }
     for (const auto& f : files)
         if (f.endsWithIgnoreCase(".raumklang-messung") || f.endsWithIgnoreCase(".json")) {
             loadSurvey(juce::File(f));
