@@ -540,6 +540,9 @@ void Engine::processChunk(const float* const* inputs, int numInputs, float* cons
                 del += dstep;
                 float rp = static_cast<float>(pos) - del;
                 if (rp < 0.0f) rp += len;
+                // A tiny negative position plus the length rounds up to the length itself,
+                // one past the end of this line (and into the next source's line).
+                if (rp >= len) rp = 0.0f;
                 const int i0 = static_cast<int>(rp);
                 const float fr = rp - static_cast<float>(i0);
                 const int i1 = i0 + 1 < dopplerLen_ ? i0 + 1 : 0;
@@ -681,10 +684,14 @@ void Engine::processChunk(const float* const* inputs, int numInputs, float* cons
         rt->delays[static_cast<size_t>(m)].process(buf, n);
         const float g = speakerOff_[static_cast<size_t>(m)].load(std::memory_order_relaxed) ? 0.0f : rt->speakerGain[static_cast<size_t>(m)];
         float& gc = speakerGainCur_[static_cast<size_t>(m)];
-        if (std::fabs(g - gc) > 1.0e-7f) { // level changed: ramp over the chunk
-            const float step = (g - gc) * invN;
+        if (std::fabs(g - gc) > 1.0e-7f) {
+            // Level changed (mute, solo, trim): ramp at a fixed rate, 10 ms from silence to
+            // unity, whatever the buffer size. A ramp over one chunk clicks at 32 or 64 samples.
+            const float maxMove = static_cast<float>(n) * fadeStep;
+            const float to = gc + std::clamp(g - gc, -maxMove, maxMove);
+            const float step = (to - gc) * invN;
             for (int i = 0; i < n; ++i) { gc += step; buf[i] *= gc; }
-            gc = g;
+            gc = to;
         } else if (g != 1.0f) {
             for (int i = 0; i < n; ++i) buf[i] *= g;
         }

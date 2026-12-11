@@ -523,6 +523,64 @@ TEST_CASE("engine: Doppler delays by distance and shifts the pitch while moving"
     CHECK(hz < 1160.0);
 }
 
+TEST_CASE("engine: a Doppler source never reads another source's delay line") {
+    // The read position wraps around the delay line. With a delay a hair above a whole
+    // number of samples the wrapped position used to round up to the line's length and
+    // read the first sample of the next source's line: a click from another track.
+    Rig r(2, 2);
+    r.noReverb();
+    r.setLayout(presets::stereo(2.0f), PannerKind::VBAP);
+    auto& quiet = r.engine.source(0);
+    quiet.active = true;
+    quiet.doppler = true;
+    quiet.distanceAmount = 0.0f;
+    quiet.setPosition(toCartesian({0, 0, 100.00025f * kSpeedOfSound / 48000.0f}));
+    auto& loud = r.engine.source(1);
+    loud.active = true;
+    loud.doppler = true;
+    loud.gainDb = -80.0f; // its own sound stays far below the threshold of this test
+    loud.setPosition(toCartesian({0, 0, 1.0f}));
+    std::fill(r.in[1].begin(), r.in[1].end(), 1.0f);
+    float peak = 0.0f;
+    for (int b = 0; b < 200; ++b) { // two seconds, several turns of the delay line
+        r.run(480);
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < 480; ++i) peak = std::max(peak, std::fabs(r.out[static_cast<size_t>(c)][static_cast<size_t>(i)]));
+    }
+    CHECK(peak < 0.01f);
+}
+
+TEST_CASE("engine: muting a speaker fades over 10 ms even with small buffers") {
+    Rig r(1, 2, 32);
+    r.noReverb();
+    r.setLayout(presets::stereo(2.0f), PannerKind::VBAP);
+    auto& s = r.engine.source(0);
+    s.active = true;
+    s.setPosition(toCartesian({0, 0, 2.0f}));
+    r.resize(32);
+    std::fill(r.in[0].begin(), r.in[0].end(), 0.5f);
+    for (int b = 0; b < 400; ++b) r.run(32);
+    const float before = r.out[0][31];
+    REQUIRE(before > 0.1f);
+    r.engine.setSpeakerSilenced(0, true);
+    // The largest step between two samples stays that of a 10 ms ramp (480 samples at 48 kHz).
+    float prev = before, maxStep = 0.0f;
+    int samplesToSilence = -1;
+    for (int b = 0; b < 40; ++b) {
+        r.run(32);
+        for (int i = 0; i < 32; ++i) {
+            const float v = r.out[0][static_cast<size_t>(i)];
+            maxStep = std::max(maxStep, std::fabs(v - prev));
+            prev = v;
+            if (samplesToSilence < 0 && v == 0.0f) samplesToSilence = b * 32 + i;
+        }
+    }
+    CHECK(maxStep < before / 400.0f);
+    CHECK(samplesToSilence > 400);
+    CHECK(samplesToSilence < 560);
+    CHECK(r.out[1][31] == doctest::Approx(before).epsilon(0.01));
+}
+
 TEST_CASE("engine: more Doppler sources than delay lines stay safe") {
     Rig r(40, 8);
     r.setLayout(presets::ring(8, 3.0f), PannerKind::VBAP);
