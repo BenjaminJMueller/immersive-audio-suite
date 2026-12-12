@@ -2,6 +2,9 @@
 
 ## Unveröffentlicht
 
+- Zwei Kunstköpfe mitgeliefert: Unter HRTF stehen jetzt der Neumann KU 100 (TH Köln, 2702 Richtungen) und der KEMAR (MIT Media Lab, 710 Richtungen) direkt zur Wahl, ohne Datei und ohne Download. Der Download der App wächst dadurch um rund 4,6 MB.
+- HRTF-Wahl mit vier Karten: Kopfmodell, Kunstkopf KU 100, Kunstkopf KEMAR und eigene SOFA-Datei. Die Karte der eigenen Datei merkt sich die zuletzt verwendete.
+- Neuer Name des Repositorys: Update-Prüfung, Links in der App, im Windows-Setup und in der README zeigen auf github.com/BenjaminJMueller/Raumklang.
 - Doppler ohne Knackser: Lag die Laufzeit einer Quelle knapp über einer ganzen Zahl von Samples, las der Doppler-Effekt bei jedem Umlauf seiner Verzögerungsleitung ein Sample aus der Leitung einer anderen Quelle. Das war als einzelner Knackser mit dem Signal einer fremden Spur zu hören und ist behoben.
 - Lautsprecher stumm und solo: Die Blende dauert jetzt immer 10 ms. Bisher lief sie über einen Audioblock, bei kleinen Puffern von 32 oder 64 Samples also in unter 1,5 ms, was knacken konnte.
 - SOFA-Datei ins Fenster ziehen: Eine .sofa-Datei auf dem Fenster wird als HRTF-Satz übernommen. Die Ausgabe bleibt dabei, wie sie ist.

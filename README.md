@@ -8,7 +8,7 @@ Raumklang ist ein freies Werkzeug für räumlichen Klang auf macOS, Windows und 
 
 > Raumklang ist eine frühe Version (0.1) und [mit KI entwickelt](#mit-ki-entwickelt). Im Einsatz erprobt ist es mit zwölf Lautsprechern im Ring. Fehler und Lücken sind möglich, siehe [Funktionsumfang und Grenzen](#funktionsumfang-und-grenzen). Wenn es jemandem bei einem eigenen Projekt weiterhilft, freue ich mich.
 
-Herunterladen: [neueste Version für macOS (.dmg), Windows (Setup) und Linux (.tar.gz)](https://github.com/BenjaminJMueller/immersive-audio-suite/releases/latest), dazu die [Hinweise zur Installation](#installation).
+Herunterladen: [neueste Version für macOS (.dmg), Windows (Setup) und Linux (.tar.gz)](https://github.com/BenjaminJMueller/Raumklang/releases/latest), dazu die [Hinweise zur Installation](#installation).
 
 ## Hintergrund
 
@@ -51,7 +51,7 @@ Hall mit Raumtypen (Studio, Kammer, Saal, Kirche, Platte), wählbar links in der
 
 Audiogerät, Abtastrate und Puffer, Master-Pegel, *Lautsprecher einzeln anspielen* zum Prüfen der Verkabelung und das Routing der Lautsprecher auf die Ausgänge. Vor dem Limiter liegt ein 3D-Kompressor: Er regelt alle Lautsprecher gemeinsam, damit die räumliche Abbildung erhalten bleibt. Wird das Audio-Interface ab- und wieder angesteckt, öffnet die App es von selbst neu.
 
-Unter *Hören über* stehen drei Wege. *Lautsprecher* gibt jedem Lautsprecher seinen Ausgang am Audio-Interface. *Kopfhörer, Anlage* rechnet die eingerichteten Lautsprecher binaural in den Kopfhörer, jeden aus seiner Richtung, etwa um einen Mix für die Anlage ohne Lautsprecher vorzubereiten. *Kopfhörer, frei* rechnet die Quellen direkt binaural um den Kopf, unabhängig vom Layout. Für beide Kopfhörer-Wege lässt sich unter *HRTF* das eingebaute Kopfmodell oder eine SOFA-Datei mit gemessenen Kopfübertragungsfunktionen wählen. Eine SOFA-Datei lässt sich auch ins Fenster ziehen, zuletzt verwendete Dateien stehen darunter zur Wahl. Liegt die Datei neben dem Projekt, findet Raumklang sie auch auf einem anderen Rechner.
+Unter *Hören über* stehen drei Wege. *Lautsprecher* gibt jedem Lautsprecher seinen Ausgang am Audio-Interface. *Kopfhörer, Anlage* rechnet die eingerichteten Lautsprecher binaural in den Kopfhörer, jeden aus seiner Richtung, etwa um einen Mix für die Anlage ohne Lautsprecher vorzubereiten. *Kopfhörer, frei* rechnet die Quellen direkt binaural um den Kopf, unabhängig vom Layout. Für beide Kopfhörer-Wege lässt sich unter *HRTF* das eingebaute Kopfmodell, einen der beiden mitgelieferten Kunstköpfe (Neumann KU 100, KEMAR) oder eine eigene SOFA-Datei mit gemessenen Kopfübertragungsfunktionen wählen. Eine SOFA-Datei lässt sich auch ins Fenster ziehen, zuletzt verwendete Dateien stehen darunter zur Wahl. Liegt die Datei neben dem Projekt, findet Raumklang sie auch auf einem anderen Rechner.
 
 Unter der Raumansicht liegt die Leiste *Szenen*: Sie speichert den ganzen Mix und ruft ihn mit Überblendzeit wieder ab, mit Pfeilen für die vorherige und nächste Szene. Unten in der Seitenleiste steht fest der Master mit Master-Pegel, Pegelanzeige und Gain Reduction.
 
@@ -124,7 +124,7 @@ Frühe Reflexionen (8 Abgriffe) und ein dichter Reflexions-Cluster (16 Abgriffe)
 
 Zwei Wege stehen zur Wahl. Das eingebaute Kopfmodell ist das Strukturmodell nach Brown und Duda: interauraler Laufzeitunterschied, Kopfschatten und Ohrmuschel-Echos, die von Richtung und Höhe abhängen, dazu eine sanfte Höhenabsenkung von hinten. Es braucht keine Messdaten.
 
-Mit einer SOFA-Datei (AES69, Konvention SimpleFreeFieldHRIR) rechnet Raumklang mit gemessenen Kopfübertragungsfunktionen, etwa eines Kunstkopfs oder des eigenen Kopfes. Jeder Lautsprecher, real oder virtuell, wird mit der Impulsantwort der nächstgelegenen gemessenen Richtung für beide Ohren gefaltet. Die Faltung arbeitet blockweise im Frequenzbereich (gleichmäßig partitioniert, Overlap-Save) und verzögert den Kopfhörer um 64 Samples. Andere Abtastraten der Datei werden beim Laden umgerechnet. Die Datei liest [libmysofa](https://github.com/hoene/libmysofa).
+Mit einer SOFA-Datei (AES69, Konvention SimpleFreeFieldHRIR) rechnet Raumklang mit gemessenen Kopfübertragungsfunktionen, etwa eines Kunstkopfs oder des eigenen Kopfes. Jeder Lautsprecher, real oder virtuell, wird mit der Impulsantwort der nächstgelegenen gemessenen Richtung für beide Ohren gefaltet. Die Faltung arbeitet blockweise im Frequenzbereich (gleichmäßig partitioniert, Overlap-Save) und verzögert den Kopfhörer um 64 Samples. Andere Abtastraten der Datei werden beim Laden umgerechnet. Die Datei liest [libmysofa](https://github.com/hoene/libmysofa). Zwei Datensätze sind in der App enthalten: der Neumann KU 100 der TH Köln (Benjamin Bernschütz, 2702 Richtungen) und der KEMAR des MIT Media Lab (Bill Gardner und Keith Martin, 710 Richtungen).
 
 Im Modus *Kopfhörer, frei* laufen die Quellen über 19 virtuelle Richtungen um den Kopf.
 
@@ -200,7 +200,7 @@ DAW und App müssen mit derselben Abtastrate laufen. Jeder Stand auf `main` erse
 
 Raumklang ist mit künstlicher Intelligenz entstanden. Programmcode, Tests und Dokumentation hat [Claude Code](https://claude.com/claude-code) geschrieben, ein KI-Programmierwerkzeug von Anthropic. Von mir kommen die Idee, die Anforderungen aus der Lehre, die Vorgaben zur technischen Umsetzung und die Gestaltung der Bedienung. Ich habe beschrieben, was das Werkzeug können soll und wie es umgesetzt werden soll, Zwischenstände ausprobiert, Hörtests an echten Lautsprecheraufbauten gemacht und Änderungen angefordert.
 
-Jede Änderung läuft durch dieselben automatischen Tests (siehe [Technischer Ansatz](#technischer-ansatz)), auf macOS, Windows und Linux, und neue Stände werden an echten Aufbauten gehört, zuletzt mit zwölf Lautsprechern im Ring. Panning, Hall und Kopfhörer-Wiedergabe folgen veröffentlichten Verfahren (siehe [Literatur](#literatur)). Änderungen der KI sind in der Versionsgeschichte als Co-Autor gekennzeichnet. Wer einen Fehler findet oder eine Formel anders kennt, schreibt am besten ein [Issue](https://github.com/BenjaminJMueller/immersive-audio-suite/issues).
+Jede Änderung läuft durch dieselben automatischen Tests (siehe [Technischer Ansatz](#technischer-ansatz)), auf macOS, Windows und Linux, und neue Stände werden an echten Aufbauten gehört, zuletzt mit zwölf Lautsprechern im Ring. Panning, Hall und Kopfhörer-Wiedergabe folgen veröffentlichten Verfahren (siehe [Literatur](#literatur)). Änderungen der KI sind in der Versionsgeschichte als Co-Autor gekennzeichnet. Wer einen Fehler findet oder eine Formel anders kennt, schreibt am besten ein [Issue](https://github.com/BenjaminJMueller/Raumklang/issues).
 
 ## Literatur
 

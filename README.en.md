@@ -8,7 +8,7 @@ Raumklang is a free tool for spatial audio on macOS, Windows and Linux. It place
 
 > Raumklang is an early version (0.1) and was [developed with AI](#developed-with-ai). It has been used in practice with twelve speakers in a ring. Bugs and gaps are possible, see [Features and limits](#features-and-limits). If it helps someone with their own project, I'm glad.
 
-Download: [latest version for macOS (.dmg), Windows (setup) and Linux (.tar.gz)](https://github.com/BenjaminJMueller/immersive-audio-suite/releases/latest), plus the [installation notes](#installation).
+Download: [latest version for macOS (.dmg), Windows (setup) and Linux (.tar.gz)](https://github.com/BenjaminJMueller/Raumklang/releases/latest), plus the [installation notes](#installation).
 
 ## Background
 
@@ -51,7 +51,7 @@ Reverb with room types (studio, chamber, hall, church, plate), chosen in the lis
 
 Audio device, sample rate and buffer, master level, *Test speakers one by one* to check the wiring, and the routing of the speakers to the outputs. Before the limiter sits a 3D compressor: it controls all speakers together, so the spatial image stays intact. When the audio interface is unplugged and plugged in again, the app reopens it by itself.
 
-*Listen on* offers three ways. *Speakers* gives every speaker its own output on the audio interface. *Headphones, system* renders the configured speakers binaurally into the headphones, each from its direction, for example to prepare a mix for the system without speakers. *Headphones, free* renders the sources binaurally around the head, independent of the layout. For both headphone ways, *HRTF* chooses between the built-in head model and a SOFA file with measured head-related transfer functions. A SOFA file can also be dropped onto the window, and recently used files are listed below for selection. If the file lies next to the project, Raumklang finds it on another computer as well.
+*Listen on* offers three ways. *Speakers* gives every speaker its own output on the audio interface. *Headphones, system* renders the configured speakers binaurally into the headphones, each from its direction, for example to prepare a mix for the system without speakers. *Headphones, free* renders the sources binaurally around the head, independent of the layout. For both headphone ways, *HRTF* chooses between the built-in head model, one of the two included dummy heads (Neumann KU 100, KEMAR) and your own SOFA file with measured head-related transfer functions. A SOFA file can also be dropped onto the window, and recently used files are listed below for selection. If the file lies next to the project, Raumklang finds it on another computer as well.
 
 Below the room view sits the *Scenes* bar: it stores the whole mix and recalls it with a fade time, with arrows for the previous and next scene. The master with master level, meter and gain reduction is pinned at the bottom of the sidebar.
 
@@ -124,7 +124,7 @@ Early reflections (8 taps) and a dense reflection cluster (16 taps), followed by
 
 There are two ways to choose from. The built-in head model is the structural model after Brown and Duda: interaural time difference, head shadow and pinna echoes that depend on direction and elevation, plus a gentle high-frequency cut from behind. It needs no measured data.
 
-With a SOFA file (AES69, convention SimpleFreeFieldHRIR) Raumklang uses measured head-related transfer functions, for example of a dummy head or your own head. Every speaker, real or virtual, is convolved with the impulse responses of the nearest measured direction for both ears. The convolution runs block by block in the frequency domain (uniformly partitioned, overlap-save) and delays the headphones by 64 samples. Other sample rates in the file are converted when loading. The file is read with [libmysofa](https://github.com/hoene/libmysofa).
+With a SOFA file (AES69, convention SimpleFreeFieldHRIR) Raumklang uses measured head-related transfer functions, for example of a dummy head or your own head. Every speaker, real or virtual, is convolved with the impulse responses of the nearest measured direction for both ears. The convolution runs block by block in the frequency domain (uniformly partitioned, overlap-save) and delays the headphones by 64 samples. Other sample rates in the file are converted when loading. The file is read with [libmysofa](https://github.com/hoene/libmysofa). Two data sets are included in the app: the Neumann KU 100 of TH Köln (Benjamin Bernschütz, 2702 directions) and the KEMAR of the MIT Media Lab (Bill Gardner and Keith Martin, 710 directions).
 
 In *Headphones, free* mode the sources run through 19 virtual directions around the head.
 
@@ -200,7 +200,7 @@ The DAW and the app must run at the same sample rate. Every change on `main` rep
 
 Raumklang was made with artificial intelligence. The code, tests and documentation were written by [Claude Code](https://claude.com/claude-code), an AI coding tool by Anthropic. The idea, the requirements from teaching, the directions for the technical implementation and the design of the interface come from me. I described what the tool should do and how it should be built, tried out intermediate versions, ran listening tests on real speaker setups and asked for changes.
 
-Every change runs through the same automated tests (see [Technical approach](#technical-approach)) on macOS, Windows and Linux, and new versions are listened to on real setups, most recently with twelve speakers in a ring. Panning, reverb and headphone playback follow published methods (see [References](#references)). Changes made by the AI are marked as co-authored in the version history. If you find a bug or know a formula differently, please open an [issue](https://github.com/BenjaminJMueller/immersive-audio-suite/issues).
+Every change runs through the same automated tests (see [Technical approach](#technical-approach)) on macOS, Windows and Linux, and new versions are listened to on real setups, most recently with twelve speakers in a ring. Panning, reverb and headphone playback follow published methods (see [References](#references)). Changes made by the AI are marked as co-authored in the version history. If you find a bug or know a formula differently, please open an [issue](https://github.com/BenjaminJMueller/Raumklang/issues).
 
 ## References
 

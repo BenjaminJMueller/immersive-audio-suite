@@ -514,6 +514,25 @@ void sofaFiles() {
         EXPECT(el > 4.0 * er);
         EXPECT(ol >= 0 && orr > ol + 10); // about 0.6 ms at 44.1 kHz
     }
+    // The second head that ships with the app: Neumann KU 100 of TH Köln, 2702 directions at 48 kHz.
+    {
+        const auto ku = rkui::loadSofa(juce::File(RK_TEST_SOFA_KU100));
+        EXPECT(ku.set != nullptr);
+        if (ku.set != nullptr) {
+            const auto& s = *ku.set;
+            EXPECT(s.valid());
+            EXPECT(s.directions.size() == 2702);
+            EXPECT(std::abs(s.sampleRate - 48000.0) < 0.5);
+            const int d = s.nearest(rk::toCartesian({90.0f, 0.0f, 1.0f}));
+            double el = 0, er = 0;
+            for (int k = 0; k < s.length; ++k) {
+                const float a = s.left[(size_t)d * (size_t)s.length + (size_t)k], b = s.right[(size_t)d * (size_t)s.length + (size_t)k];
+                el += (double)a * a;
+                er += (double)b * b;
+            }
+            EXPECT(el > 4.0 * er); // left source: the left ear is louder
+        }
+    }
     // Garbage, truncated files and a missing file give an error, never a crash.
     EXPECT(rkui::loadSofa(juce::File("/nonexistent/x.sofa")).set == nullptr);
     juce::MemoryBlock data;

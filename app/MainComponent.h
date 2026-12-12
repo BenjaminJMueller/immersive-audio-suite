@@ -61,7 +61,11 @@ private:
     void applyScene(bool structural);
     /// Starts loading the scene's SOFA file in the background when headphones need it.
     void ensureHrirs();
-    void chooseSofaFile(bool revertIfCancelled);
+    void chooseSofaFile();
+    /// Selects one of the dummy heads that ship inside the app (index into the built-in list).
+    void useBuiltInHrtf(int index);
+    /// Name of the chosen HRTF set as shown in the inspector.
+    juce::String hrtfDisplayName() const;
     /// Takes a SOFA file as the measured HRTF set and remembers it among the recently used ones.
     void useSofaFile(const juce::File& file);
     /// Recently used SOFA files that still exist, newest first, without the current one.

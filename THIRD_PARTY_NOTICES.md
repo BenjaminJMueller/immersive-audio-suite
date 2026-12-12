@@ -8,7 +8,8 @@
 | [Inno Setup](https://jrsoftware.org/isinfo.php) | Inno Setup License (frei) | baut das Windows-Setup, nicht Teil der App |
 | [Inter](https://github.com/rsms/inter) 4.1 (Regular, SemiBold) | SIL Open Font License 1.1, siehe `shared/fonts/OFL.txt` | Schrift der Oberfläche |
 | [libmysofa](https://github.com/hoene/libmysofa) 1.3.5, mit dem Speex-Resampler und kdtree daraus | BSD-3-Clause (Speex-Resampler und kdtree: BSD) | SOFA-Dateien lesen (Kopfhörer mit gemessenen HRTFs) |
-| MIT KEMAR HRTF (`MIT_KEMAR_normal_pinna.sofa` aus libmysofa) | frei mit Quellenangabe (B. Gardner, K. Martin, MIT Media Lab) | nur Tests, nicht im Download enthalten |
+| MIT KEMAR HRTF (`MIT_KEMAR_normal_pinna.sofa` aus libmysofa), © 1994 MIT Media Laboratory | frei ohne Einschränkung der Nutzung, mit Nennung der Autoren (Bill Gardner, Keith Martin, MIT Media Lab) | mitgelieferter HRTF-Satz „Kunstkopf KEMAR“, unverändert |
+| Neumann KU 100 HRIR (`shared/hrtf/HRIR_L2702.sofa`), Benjamin Bernschütz, TH Köln, aus „A Spherical Far Field HRIR/HRTF Compilation of the Neumann KU 100“ (DAGA 2013), [Zenodo 3928297](https://zenodo.org/record/3928297) | Creative Commons, laut Datei CC BY-SA 3.0, laut Zenodo CC BY 3.0; Raumklang behandelt die Datei nach der strengeren Angabe | mitgelieferter HRTF-Satz „Kunstkopf KU 100“, unverändert |
 | [doctest](https://github.com/doctest/doctest) 2.4.11 | MIT | nur Tests |
 
 Die Engine in `core/` hat keine Abhängigkeiten.
