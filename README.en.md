@@ -60,7 +60,7 @@ Below the room view sits the *Scenes* bar: it stores the whole mix and recalls i
   <img src="docs/screenshots/03-raum.png" width="49%" alt="Room">
 </p>
 
-Projects are saved automatically, every step can be undone (⌘Z / Ctrl+Z). On first start a short introduction explains the four areas and offers to begin with a demo or your own setup; it can be shown again under *Help* (?). Every heading with (i) opens an explanation when clicked. If the audio device has fewer outputs than the layout has speakers, the demo switches on headphone playback by itself. The interface is in German, English can be selected under *Help* (?).
+Projects are saved automatically, every step can be undone (⌘Z / Ctrl+Z). On first start a short introduction explains the four areas and offers to begin with a demo or your own setup; it can be shown again under *Help* (?). Every heading with (i) opens an explanation when clicked. The help inside the app goes into more detail; open it under *Help* (?) or with F1. If the audio device has fewer outputs than the layout has speakers, the demo switches on headphone playback by itself. The interface is in German, English can be selected under *Help* (?).
 
 ## Speaker calibration
 

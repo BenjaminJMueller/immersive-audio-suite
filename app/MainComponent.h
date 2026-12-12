@@ -22,6 +22,7 @@ namespace rkapp {
 
 class IntroOverlay;
 class AboutOverlay;
+class HelpOverlay;
 
 class MainComponent : public juce::Component, public juce::FileDragAndDropTarget, public juce::MenuBarModel,
                       public juce::ApplicationCommandTarget, private juce::Timer {
@@ -112,6 +113,7 @@ private:
     void startDemo();
     void runScreenshotTour(const juce::File& folder);
     void showAbout();
+    void showHelp();
     void startEmpty();
     void openProject();
     void saveProjectAs();
@@ -208,6 +210,7 @@ private:
     rkui::FormPage inspector_;
     std::unique_ptr<IntroOverlay> intro_;
     std::unique_ptr<AboutOverlay> about_;
+    std::unique_ptr<HelpOverlay> help_;
     juce::String deviceError_;
     std::vector<rk::bridge::TrackInfo> dawTracks_; // tracks from "Raumklang Quelle" in the DAW
     juce::String dawKey_;

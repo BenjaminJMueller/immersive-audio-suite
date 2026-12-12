@@ -60,7 +60,7 @@ Unter der Raumansicht liegt die Leiste *Szenen*: Sie speichert den ganzen Mix un
   <img src="docs/screenshots/03-raum.png" width="49%" alt="Raum">
 </p>
 
-Projekte werden automatisch gesichert, alle Schritte lassen sich rückgängig machen (⌘Z / Strg+Z). Beim ersten Start erklärt eine kurze Einführung die vier Bereiche und bietet an, mit einer Demo oder dem eigenen Aufbau zu beginnen; unter *Hilfe* (?) lässt sie sich wieder aufrufen. Jede Überschrift mit (i) öffnet beim Klick eine Erklärung. Hat das Audiogerät weniger Ausgänge als das Layout Lautsprecher, schaltet die Demo von selbst die Kopfhörer-Wiedergabe ein. Die Oberfläche ist auf Deutsch, Englisch lässt sich unter *Hilfe* (?) umstellen.
+Projekte werden automatisch gesichert, alle Schritte lassen sich rückgängig machen (⌘Z / Strg+Z). Beim ersten Start erklärt eine kurze Einführung die vier Bereiche und bietet an, mit einer Demo oder dem eigenen Aufbau zu beginnen; unter *Hilfe* (?) lässt sie sich wieder aufrufen. Jede Überschrift mit (i) öffnet beim Klick eine Erklärung. Ausführlicher ist die Hilfe in der App, zu öffnen unter *Hilfe* (?) oder mit F1. Hat das Audiogerät weniger Ausgänge als das Layout Lautsprecher, schaltet die Demo von selbst die Kopfhörer-Wiedergabe ein. Die Oberfläche ist auf Deutsch, Englisch lässt sich unter *Hilfe* (?) umstellen.
 
 ## Lautsprecher einmessen
 

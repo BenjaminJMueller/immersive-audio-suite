@@ -6,6 +6,8 @@
 #include "Updater.h"
 #include <RkAppData.h>
 
+#include "HelpOverlay.h"
+
 using rkui::tr;
 using rkui::u8;
 
@@ -18,7 +20,7 @@ enum : juce::CommandID {
     CmdStep1, CmdStep2, CmdStep3, CmdStep4,
     CmdViewTop, CmdViewFront, CmdViewSplit, CmdView3D,
     CmdDark, CmdLight, CmdGerman, CmdEnglish,
-    CmdIntro, CmdWebsite, CmdCheckUpdates, CmdInstallPlugins, CmdAbout
+    CmdIntro, CmdWebsite, CmdCheckUpdates, CmdInstallPlugins, CmdAbout, CmdHelp
 };
 bool german() { return rkui::language() == rkui::Language::German; }
 } // namespace
@@ -1418,9 +1420,9 @@ void MainComponent::buildSourcesPage() {
     auto* rm = inspector_.add(rkui::makeButton(tr("Entfernen"), false, true), 30);
     rm->getProperties().set("danger", true);
     rm->onClick = [this, i] { removeSource(i); };
-    inspector_.addDetails(tr("Pegel, Breite und Hall-Send lassen sich mit einem Doppelklick auf den Regler zurücksetzen, ein Doppelklick auf den Wert erlaubt die Eingabe von Zahlen.\n\n"
-                             "Unter Bewegung lässt sich ein Muster einschalten: Kreisbahn, Acht, Pendel, Spirale, Auf und ab oder Zufällig. Die Quelle bewegt sich dann von selbst, gut zum Prüfen eines Aufbaus.\n\n"
-                             "Aus der DAW kommen Spuren über das Plugin „Raumklang Quelle“ dazu, ohne zusätzliche Programme für das Routing."));
+    inspector_.addDetails(tr("Ein Doppelklick auf einen Regler setzt ihn zurück, ein Doppelklick auf den Wert erlaubt die Eingabe.\n\n"
+        "Bewegung lässt die Quelle selbst wandern: Kreisbahn, Acht, Pendel, Spirale, Auf und ab oder Zufällig.\n\n"
+        "Spuren aus der DAW kommen über das Plugin „Raumklang Quelle“."));
 }
 
 void MainComponent::addDeviceRows() {
@@ -1583,9 +1585,9 @@ void MainComponent::buildOutputPage() {
     master->onChange = [this](double v) { scene_.masterGainDb = (float)v; applyScene(false); };
     master->onCommit = [this] { commit(); };
     inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Hören über"),
-                                                         tr("Lautsprecher: Jeder Lautsprecher bekommt seinen eigenen Ausgang am Audio-Interface.\n\n"
-                                                            "Kopfhörer, Anlage: Die eingerichteten Lautsprecher werden binaural in den Kopfhörer gerechnet, jeder aus seiner Richtung. So lässt sich ein Mix für die Anlage ohne Lautsprecher vorbereiten.\n\n"
-                                                            "Kopfhörer, frei: Die Quellen werden direkt binaural um den Kopf gerechnet, unabhängig vom Lautsprecher-Layout. Für Mischungen, die über Kopfhörer gehört werden sollen.")), 26);
+                                                         tr("Lautsprecher: ein Ausgang des Audio-Interfaces pro Lautsprecher.\n\n"
+        "Kopfhörer, Anlage: die eingerichteten Lautsprecher binaural im Kopfhörer, jeder aus seiner Richtung.\n\n"
+        "Kopfhörer, frei: die Quellen direkt binaural um den Kopf, unabhängig vom Layout.")), 26);
     auto* hp = inspector_.add(std::make_unique<rkui::OptionCards>(std::vector<rkui::OptionCards::Option>{
                                   {tr("Lautsprecher"), tr("Ein Ausgang pro Lautsprecher")},
                                   {tr("Kopfhörer, Anlage"), tr("Die Lautsprecher im Kopfhörer nachgebildet")},
@@ -1601,12 +1603,12 @@ void MainComponent::buildOutputPage() {
     };
     if (scene_.headphones) {
         inspector_.add(std::make_unique<rkui::SectionHeader>(tr("HRTF"),
-                                                             tr("Wie der Klang aus jeder Richtung an die Ohren kommt.\n\n"
-                                                                "Kopfmodell: ein eingebautes Strukturmodell (Brown und Duda) mit Laufzeitunterschied, Kopfschatten und Ohrmuschel. Ohne Messdaten, klingt bei allen ähnlich.\n\n"
-                                                                "Kunstkopf KU 100: gemessene Kopfübertragungsfunktionen des Neumann KU 100 (TH Köln, Benjamin Bernschütz 2013), 2702 Richtungen.\n\n"
-                                                                "Kunstkopf KEMAR: gemessene Kopfübertragungsfunktionen des KEMAR (MIT Media Lab, Gardner und Martin 1994), 710 Richtungen.\n\n"
-                                                                "Eigene SOFA-Datei: Kopfübertragungsfunktionen aus einer SOFA-Datei (AES69), zum Beispiel von einem anderen Kunstkopf oder dem eigenen Kopf. Freie Datensätze gibt es etwa auf sofaconventions.org. "
-                                                                "Die Faltung verzögert den Kopfhörer um gut 1 ms.")), 26);
+                                                             tr("Wie der Schall aus jeder Richtung an die Ohren gelangt.\n\n"
+        "Kopfmodell: Strukturmodell nach Brown und Duda, ohne Messdaten.\n\n"
+        "Kunstkopf KU 100: Neumann KU 100, gemessen an der TH Köln (Bernschütz 2013), 2702 Richtungen.\n\n"
+        "Kunstkopf KEMAR: gemessen am MIT Media Lab (Gardner und Martin 1994), 710 Richtungen.\n\n"
+        "Eigene SOFA-Datei: HRTFs nach AES69, etwa die des eigenen Kopfes.\n\n"
+        "Gemessene HRTFs verzögern den Kopfhörer um 64 Samples.")), 26);
         const int builtInIndex = scene_.hrtfMeasured ? builtInHrtfIndex(scene_.hrtfFile) : -1;
         const bool builtIn = builtInIndex >= 0;
         const bool ownFile = scene_.hrtfMeasured && !builtIn && scene_.hrtfFile.isNotEmpty();
@@ -1672,8 +1674,8 @@ void MainComponent::buildOutputPage() {
         }
     }
     if (!scene_.headphones && !scene_.layout.speakers.empty()) {
-        inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Routing"), tr("Welcher Lautsprecher auf welchem Ausgang des Audio-Interfaces spielt. Ohne Änderung liegt Lautsprecher 1 auf Ausgang 1 und so weiter.\n\n"
-                                                                              "Mehrere Lautsprecher auf einem Ausgang werden addiert. Kein Ausgang: Der Lautsprecher wird weiter berechnet und geht an das Return-Plugin, aber nicht an das Interface.")), 26);
+        inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Routing"), tr("Legt fest, welcher Lautsprecher auf welchem Ausgang des Audio-Interfaces spielt. Standard: Lautsprecher 1 auf Ausgang 1 und so weiter.\n\n"
+        "Mehrere Lautsprecher auf einem Ausgang werden summiert. Kein Ausgang: Der Lautsprecher geht nur an das Return-Plugin.")), 26);
         const int numSpk = (int)scene_.layout.speakers.size();
         const int choices = juce::jlimit(1, rk::kMaxSpeakers, juce::jmax(outs, numSpk));
         juce::StringArray items;
@@ -1722,8 +1724,8 @@ void MainComponent::buildOutputPage() {
     if (!scene_.headphones) {
         int numSubs = 0;
         for (const auto& sp : scene_.layout.speakers) numSubs += sp.enabled && sp.isSubwoofer ? 1 : 0;
-        inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Subwoofer"), tr("Jede Quelle speist den Subwoofer über ihren Sub-Send, in der App unter Quellen oder im Plugin. Der Anteil hängt nicht vom Panning ab: Wo eine Quelle steht und wie weit weg, ändert am Subwoofer nichts. Der Subwoofer bekommt einen Tiefpass an der Trennfrequenz (Linkwitz-Riley 4. Ordnung).\n\n"
-                                                                                  "Ohne Bassmanagement (Standard) laufen die Hauptlautsprecher im Vollbereich und der Subwoofer ergänzt sie. Bassmanagement gibt den Hauptlautsprechern den passenden Hochpass, dann kommt der Bass nur noch aus dem Subwoofer. Das passt, wenn die Quellen über ihren Sub-Send auf den Subwoofer gehen, sonst fehlt ihnen der Bass.")), 26);
+        inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Subwoofer"), tr("Jede Quelle speist den Subwoofer über ihren Sub-Send, unabhängig von Position und Abstand. Der Subwoofer erhält einen Tiefpass bei der Trennfrequenz (Linkwitz-Riley 4. Ordnung, 24 dB pro Oktave).\n\n"
+        "Bassmanagement gibt den Hauptlautsprechern zusätzlich den passenden Hochpass. Einer Quelle ohne Sub-Send fehlt dann der Bass.")), 26);
         if (numSubs == 0) {
             inspector_.addDetails(tr("Kein Subwoofer im Aufbau. Markiere im Schritt Lautsprecher einen Lautsprecher als Subwoofer, dann lassen sich hier Trennfrequenz und Sub-Pegel einstellen."));
         } else {
@@ -1750,8 +1752,8 @@ void MainComponent::buildOutputPage() {
         }
     }
 
-    inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Kompressor"), tr("Ein Kompressor für alle Lautsprecher gemeinsam. Er misst den lautesten Pegel über alle Ausgänge und senkt alle um denselben Betrag ab. So bleiben die Quellen an ihrem Platz, die räumliche Abbildung verschiebt sich nicht.\n\n"
-                                                                             "Threshold: ab diesem Pegel regelt er. Ratio: wie stark. Attack und Release: wie schnell er zupackt und wieder loslässt. Knee macht den Einsatz weicher, Make-up hebt den Pegel danach wieder an. Der Limiter folgt danach.")), 26);
+    inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Kompressor"), tr("Ein Kompressor für alle Lautsprecher gemeinsam. Er misst den höchsten Pegel aller Ausgänge und senkt alle um denselben Betrag ab. Die räumliche Abbildung bleibt dadurch erhalten.\n\n"
+        "Knee rundet den Einsatz am Threshold, Make-up hebt den Pegel nach der Kompression an. Der Limiter folgt danach.")), 26);
     auto* comp = inspector_.add(std::make_unique<juce::ToggleButton>(tr("Kompressor")), 28);
     comp->setToggleState(scene_.compressor, juce::dontSendNotification);
     comp->onClick = [this, comp] {
@@ -1779,8 +1781,8 @@ void MainComponent::buildOutputPage() {
         compMeter_ = inspector_.add(std::make_unique<rkui::ReductionMeter>(tr("Gain Reduction")), 32);
     }
 
-    inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Limiter"), tr("Der Limiter ist die letzte Stufe vor jedem Ausgang. Kein Sample überschreitet das Ceiling. Unterhalb davon verändert er das Signal nicht.\n\n"
-                                                                            "Release bestimmt, wie schnell die Verstärkung nach einer Spitze zurückkehrt. Kurz klingt lauter, kann aber verzerren oder pumpen. Lang arbeitet unauffälliger, nach lauten Spitzen bleibt der Pegel aber länger abgesenkt.")), 26);
+    inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Limiter"), tr("Der Limiter ist die letzte Stufe vor jedem Ausgang. Kein Sample überschreitet das Ceiling, darunter bleibt das Signal unverändert.\n\n"
+        "Release: Zeit, in der die Verstärkung nach einer Spitze zurückkehrt. Kurze Werte können verzerren oder pumpen, lange halten den Pegel länger abgesenkt.")), 26);
     auto* lim = inspector_.add(std::make_unique<juce::ToggleButton>(tr("Limiter")), 28);
     lim->setToggleState(scene_.limiter, juce::dontSendNotification);
     lim->setTooltip(tr("Nur für Messungen ausschalten."));
@@ -1812,8 +1814,8 @@ void MainComponent::buildOutputPage() {
         rebuildInspector();
         updateCoach();
     };
-    inspector_.addDetails(tr("Der Lautsprechertest spielt rosa Rauschen nacheinander auf jedem Lautsprecher, 1,5 Sekunden lang. Der gerade spielende ist links und in der Ansicht markiert.\n\n"
-                             "Unter Windows stehen ASIO und Windows Audio (WASAPI) zur Wahl. Mit ASIO ist jeder Kanal eines Mehrkanal-Interfaces einzeln verfügbar, etwa alle MADI-Kanäle eines RME MADIface. Raumklang öffnet das Gerät selbst, ASIO4ALL oder JACK sind nicht nötig."));
+    inspector_.addDetails(tr("Der Lautsprechertest spielt rosa Rauschen nacheinander auf jedem Lautsprecher, je 1,5 s.\n\n"
+        "Windows: ASIO oder Windows Audio (WASAPI). Mit ASIO ist jeder Kanal eines Mehrkanal-Interfaces einzeln verfügbar. ASIO4ALL oder JACK sind nicht nötig."));
 }
 
 void MainComponent::addSource() {
@@ -2028,6 +2030,16 @@ void MainComponent::showAbout() {
     about_->grabKeyboardFocus();
 }
 
+void MainComponent::showHelp() {
+    help_ = std::make_unique<HelpOverlay>();
+    help_->onClose = [this] {
+        juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this)] { if (sp) sp->help_.reset(); });
+    };
+    addAndMakeVisible(*help_);
+    help_->setBounds(getLocalBounds());
+    help_->grabKeyboardFocus();
+}
+
 void MainComponent::runScreenshotTour(const juce::File& folder) {
     folder.createDirectory();
     auto shot = [this, folder](const juce::String& name) {
@@ -2055,6 +2067,11 @@ void MainComponent::runScreenshotTour(const juce::File& folder) {
     tour.push_back([this, shot] {
         showAbout();
         juce::Timer::callAfterDelay(500, [shot] { shot("14-ueber"); });
+    });
+    tour.push_back([this, shot] {
+        about_.reset();
+        showHelp();
+        juce::Timer::callAfterDelay(500, [shot] { shot("15-hilfe"); });
     });
     tour.push_back([] { juce::JUCEApplication::getInstance()->systemRequestedQuit(); });
     for (size_t i = 0; i < tour.size(); ++i)
@@ -2188,6 +2205,7 @@ void MainComponent::showHelpMenu() {
     juce::PopupMenu m;
     m.addSectionHeader("Raumklang " + juce::String(JUCE_APPLICATION_VERSION_STRING));
     m.addItem(9, tr("Über Raumklang"));
+    m.addItem(10, tr("Hilfe"));
     m.addItem(5, de ? u8("Einf\xc3\xbchrung zeigen") : "Show introduction");
     m.addItem(6, de ? "Projektseite auf GitHub" : "Project page on GitHub");
     m.addItem(7, tr("Nach Updates suchen …"));
@@ -2210,6 +2228,8 @@ void MainComponent::showHelpMenu() {
             showIntro(true);
         } else if (r == 9) {
             showAbout();
+        } else if (r == 10) {
+            showHelp();
         } else if (r == 7) {
             updater_.check(this, true);
         } else if (r == 8) {
@@ -2295,6 +2315,7 @@ juce::PopupMenu MainComponent::getMenuForIndex(int index, const juce::String&) {
         break;
     }
     case 3:
+        m.addCommandItem(c, CmdHelp);
         m.addCommandItem(c, CmdIntro);
         m.addCommandItem(c, CmdWebsite);
         if (rkapp::hasBundledPlugins()) m.addCommandItem(c, CmdInstallPlugins);
@@ -2310,7 +2331,7 @@ juce::PopupMenu MainComponent::getMenuForIndex(int index, const juce::String&) {
 void MainComponent::getAllCommands(juce::Array<juce::CommandID>& ids) {
     ids.addArray({CmdNew, CmdDemo, CmdOpen, CmdSaveAs, CmdLoadSurvey, CmdUndo, CmdRedo, CmdStep1, CmdStep2, CmdStep3,
                   CmdStep4, CmdViewTop, CmdViewFront, CmdViewSplit, CmdView3D, CmdDark, CmdLight, CmdGerman, CmdEnglish,
-                  CmdIntro, CmdWebsite, CmdCheckUpdates, CmdInstallPlugins, CmdAbout});
+                  CmdIntro, CmdWebsite, CmdCheckUpdates, CmdInstallPlugins, CmdAbout, CmdHelp});
 }
 
 void MainComponent::getCommandInfo(juce::CommandID id, juce::ApplicationCommandInfo& info) {
@@ -2351,6 +2372,10 @@ void MainComponent::getCommandInfo(juce::CommandID id, juce::ApplicationCommandI
     case CmdWebsite: info.setInfo(de ? "Projektseite auf GitHub" : "Project page on GitHub", {}, "Help", 0); break;
     case CmdCheckUpdates: info.setInfo(tr("Nach Updates suchen …"), {}, "Help", 0); break;
     case CmdAbout: info.setInfo(tr("Über Raumklang"), {}, "Help", 0); break;
+    case CmdHelp:
+        info.setInfo(tr("Hilfe"), {}, "Help", 0);
+        info.addDefaultKeypress(juce::KeyPress::F1Key, juce::ModifierKeys());
+        break;
     case CmdInstallPlugins: info.setInfo(tr("Plugins installieren"), {}, "Help", 0); info.setActive(rkapp::hasBundledPlugins()); break;
     default: break;
     }
@@ -2376,6 +2401,7 @@ bool MainComponent::perform(const InvocationInfo& info) {
     case CmdWebsite: juce::URL("https://github.com/BenjaminJMueller/Raumklang").launchInDefaultBrowser(); return true;
     case CmdCheckUpdates: updater_.check(this, true); return true;
     case CmdAbout: showAbout(); return true;
+    case CmdHelp: showHelp(); return true;
     case CmdInstallPlugins: installPlugins(true); return true;
     default: return false;
     }
@@ -2643,6 +2669,7 @@ void MainComponent::resized() {
     reverbPanel_.setBounds(r);
     if (intro_ != nullptr) intro_->setBounds(getLocalBounds());
     if (about_ != nullptr) about_->setBounds(getLocalBounds());
+    if (help_ != nullptr) help_->setBounds(getLocalBounds());
 }
 
 void MainComponent::updateTooltips() {
@@ -2891,21 +2918,16 @@ void MainComponent::buildCalibrationPage() {
         discard->onClick = [this] {
             juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this)] { if (sp) { sp->endCalibration(); sp->refreshAll(); } });
         };
-        inspector_.addDetails(tr("Gestrichelt ist, wo die Lautsprecher bisher standen. Positionen werden nur übernommen, wenn sie von mindestens vier Messpunkten bestätigt sind.\n\n"
-                                 "Laufzeit: alle Lautsprecher klingen am Messpunkt 1 gleichzeitig. Pegel: alle gleich laut, leiser gestellt wird nur, was zu laut ist.\n\n"
-                                 "Die Ausrichtung bleibt, wie sie war (zur Mitte, nach außen oder nach innen). Für die genaue Richtung jedes Lautsprechers die iPhone-Messung verwenden."));
+        inspector_.addDetails(tr("Gestrichelt: die bisherige Position. Positionen gelten nur, wenn mindestens vier Messpunkte sie bestätigen.\n\n"
+        "Laufzeit: Alle Lautsprecher treffen an Messpunkt 1 gleichzeitig ein. Pegel: alle gleich laut, abgesenkt wird nur, was zu laut ist.\n\n"
+        "Die Ausrichtung bleibt unverändert. Sie lässt sich mit dem iPhone messen."));
         return;
     }
 
     // The procedure, always visible (no info bubble to open first).
     addSteps(calibSettings_.positions
-                ? tr("1. Ein Messmikrofon mit Kugelcharakteristik nach oben zeigend auf ein Stativ stellen, auf Ohrhöhe, genau auf den angezeigten Messpunkt. Auf 10 cm genau reicht.\n"
-                     "2. „Messen“ drücken und still sein. Jeder Lautsprecher spielt nacheinander einen kurzen Sweep, zusammen etwa 2,5 Sekunden pro Lautsprecher.\n"
-                     "3. Mikrofon auf den nächsten Messpunkt stellen und wieder messen. M1 ist der Hörplatz, die anderen liegen rundherum, einer davon höher.\n"
-                     "4. „Ergebnis zeigen“, prüfen und übernehmen. Aus den Laufzeiten folgen Abstand und Position, Laufzeit und Pegel werden am Hörplatz ausgeglichen.")
-                : tr("1. Ein Messmikrofon mit Kugelcharakteristik nach oben zeigend auf ein Stativ stellen, auf Ohrhöhe, genau am Hörplatz.\n"
-                     "2. „Messen“ drücken und still sein. Jeder Lautsprecher spielt nacheinander einen kurzen Sweep, zusammen etwa 2,5 Sekunden pro Lautsprecher.\n"
-                     "3. „Ergebnis zeigen“, prüfen und übernehmen. Laufzeit und Pegel werden am Hörplatz ausgeglichen. Positionen misst der Modus „Mit Positionen“."));
+                ? tr("1. Messmikrofon mit Kugelcharakteristik auf Ohrhöhe auf den angezeigten Messpunkt stellen, Kapsel nach oben. 10 cm Genauigkeit genügen.\n2. „Messen“ drücken und leise sein. Jeder Lautsprecher spielt einen Sweep, etwa 2,5 s pro Lautsprecher.\n3. Mikrofon auf den nächsten Messpunkt stellen und erneut messen. M1 ist der Hörplatz, einer der übrigen Punkte liegt höher.\n4. „Ergebnis zeigen“, prüfen und übernehmen.")
+                : tr("1. Messmikrofon mit Kugelcharakteristik auf Ohrhöhe am Hörplatz aufstellen, Kapsel nach oben.\n2. „Messen“ drücken und leise sein. Jeder Lautsprecher spielt einen Sweep, etwa 2,5 s pro Lautsprecher.\n3. „Ergebnis zeigen“, prüfen und übernehmen. Positionen misst der Modus „Mit Positionen“."));
 
     const bool locked = calib_->measuredPoints() > 0 || calib_->phase() == Calibration::Phase::Measuring;
     const juce::StringArray inputs = host_.inputNames();
@@ -3008,11 +3030,7 @@ void MainComponent::buildPhonePage() {
         inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Mit dem iPhone einmessen")), 26);
         addNote(tr("Die App „Raumklang Messen“ misst mit dem LiDAR-Sensor, wo jeder Lautsprecher hängt und wohin er zeigt. Laufzeit und Pegel misst sie nicht, dafür danach „Mit Mikrofon einmessen“ im Modus „Schnell“."));
         inspector_.add(std::make_unique<rkui::SectionHeader>(tr("So geht es")), 26);
-        addSteps(tr("1. Hörplatz: in der App auf den Boden unter dem Hörplatz zielen und „Setzen“ tippen. Die Ohrhöhe lässt sich einstellen, Standard ist 1,20 m.\n"
-                   "2. Vorne: auf die Richtung zielen, die in Raumklang vorne ist, und „Setzen“ tippen.\n"
-                   "3. Lautsprecher: auf die Front jedes Lautsprechers zielen und „Setzen“ tippen, in der Reihenfolge der Ausgänge 1, 2, 3 und so weiter. Die Ausrichtung folgt aus der Fläche der Front.\n"
-                   "4. „Fertig“ tippen und die Datei per AirDrop, Mail oder iCloud an diesen Rechner schicken.\n"
-                   "5. Die Datei auf das Raumklang-Fenster ziehen oder hier laden. Danach zeigt Raumklang, wie sich die Lautsprecher verschieben, und übernimmt die Positionen erst nach Bestätigung."));
+        addSteps(tr("1. Hörplatz: auf den Boden unter dem Hörplatz zielen und „Setzen“ tippen. Die Ohrhöhe ist einstellbar, Standard 1,20 m.\n2. Vorne: auf die Richtung zielen, die in Raumklang vorne ist, und „Setzen“ tippen.\n3. Lautsprecher: nacheinander auf die Front jedes Lautsprechers zielen und „Setzen“ tippen, in der Reihenfolge der Ausgänge.\n4. „Fertig“ tippen und die Datei an diesen Rechner schicken.\n5. Die Datei auf das Raumklang-Fenster ziehen oder hier laden. Übernommen wird erst nach Bestätigung."));
         auto* load = inspector_.add(rkui::makeButton(tr("Messung laden …"), true), 32);
         load->onClick = [this] { chooseSurveyFile(); };
         inspector_.add(std::make_unique<rkui::SectionHeader>(tr("Voraussetzungen")), 26);
@@ -3046,8 +3064,8 @@ void MainComponent::buildPhonePage() {
     discard->onClick = [this] {
         juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this)] { if (sp) { sp->endCalibration(); sp->refreshAll(); } });
     };
-    inspector_.addDetails(tr("Die App misst mit LiDAR, wo jeder Lautsprecher hängt und wohin er zeigt. Der Hörplatz und die Richtung „vorne“ werden in der App festgelegt.\n\n"
-                             "Die Datei kommt per AirDrop, Mail oder Cloud auf den Rechner und lässt sich einfach auf das Raumklang-Fenster ziehen."));
+    inspector_.addDetails(tr("Die App misst mit LiDAR Position und Ausrichtung jedes Lautsprechers. Hörplatz und die Richtung „vorne“ werden in der App festgelegt.\n\n"
+        "Die Datei kommt per AirDrop, Mail oder Cloud auf den Rechner und wird auf das Raumklang-Fenster gezogen."));
 }
 
 void MainComponent::addNote(const juce::String& text) {
