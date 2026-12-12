@@ -115,7 +115,9 @@ void buildLayoutPage(FormPage& page, PageContext ctx, int sel, std::function<voi
                             ctx.commit();
                             ctx.rebuild();
                         }});
-        page.add(std::make_unique<SectionHeader>(tr("Einmessen"), tr("Mit Mikrofon: Raumklang spielt über jeden Lautsprecher einen kurzen Messton und berechnet daraus Laufzeit, Pegel und, mit mehreren Messpunkten, die genaue Position.\n\nMit dem iPhone: Die App „Raumklang Messen“ misst mit dem LiDAR-Sensor Position und Ausrichtung jedes Lautsprechers. Die nächste Seite erklärt den Ablauf.\n\nLaufzeit und Pegel ausgleichen: Gleicht Laufzeit und Pegel aus, als stünden alle Lautsprecher so weit weg wie der fernste. Das braucht keine Messung, setzt aber ein genaues Layout voraus.")), 26);
+        page.add(std::make_unique<SectionHeader>(tr("Einmessen"), tr("Mit Mikrofon: Jeder Lautsprecher spielt einen Sweep. Daraus folgen Laufzeit und Pegel, mit mehreren Messpunkten auch die Position.\n\n"
+        "Mit dem iPhone: Die App „Raumklang Messen“ erfasst mit dem LiDAR-Sensor Position und Ausrichtung jedes Lautsprechers.\n\n"
+        "Laufzeit und Pegel ausgleichen: rechnet beides aus dem Layout, ohne Messung. Das setzt genaue Positionen voraus.")), 26);
         auto list = std::make_unique<ActionList>(std::move(acts));
         const int h = list->idealHeight();
         page.add(std::move(list), h);
@@ -300,9 +302,9 @@ void buildLayoutPage(FormPage& page, PageContext ctx, int sel, std::function<voi
             di->onCommit = ctx.commit;
         }
     }
-    page.addDetails(tr("Die Nummer eines Lautsprechers ist sein Ausgang am Audio-Interface. Lautsprecher 1 spielt auf Ausgang 1 und so weiter.\n\n"
-                       "Abstand und Azimut zählen vom Hörplatz aus, 0° ist vorne, positive Winkel liegen links.\n\n"
-                       "Beim Donut zeigt der Innenring nach außen und der Außenring nach innen. Die Ausrichtung jedes Lautsprechers lässt sich einzeln ändern."));
+    page.addDetails(tr("Die Nummer eines Lautsprechers ist sein Ausgang am Audio-Interface. Unter Ausgabe, Routing lässt sich das ändern.\n\n"
+        "Abstand und Azimut gelten vom Hörplatz aus: 0° ist vorne, positive Winkel liegen links.\n\n"
+        "Beim Donut zeigt der Innenring nach außen, der Außenring nach innen. Die Ausrichtung ist je Lautsprecher änderbar."));
 }
 
 void buildRoomPage(FormPage& page, PageContext ctx) {
@@ -366,9 +368,9 @@ void buildRoomPage(FormPage& page, PageContext ctx) {
     addDb(tr("Cluster"), s.reverb.clusterDb, [](Scene& sc, float v) { sc.reverb.clusterDb = v; });
     addDb(tr("Nachhall"), s.reverb.tailDb, [](Scene& sc, float v) { sc.reverb.tailDb = v; });
 
-    page.addDetails(tr("Raumtyp oben oder links in der Liste wählen und danach anpassen. Jede Änderung macht daraus einen eigenen Raum.\n\n"
-                       "Raumgröße: Abstand der Wände. Größere Räume haben spätere und weiter auseinanderliegende Reflexionen.\n\n"
-                       "Pre-Delay: Zeit zwischen dem direkten Klang und den ersten Reflexionen. Größere Werte lassen den Raum größer wirken und halten Sprache verständlich."));
+    page.addDetails(tr("Raumtyp wählen und anpassen. Jede Änderung macht daraus einen eigenen Raum.\n\n"
+        "Raumgröße: Abstand der Wände. Sie bestimmt Zeitpunkt und Abstand der frühen Reflexionen.\n\n"
+        "Pre-Delay: Zeit zwischen Direktschall und ersten Reflexionen."));
 }
 
 /// Speaker direction as (rotation from "towards the centre", tilt), in degrees.

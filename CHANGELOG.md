@@ -2,6 +2,8 @@
 
 ## Unveröffentlicht
 
+- Hilfe in der App: Über das Fragezeichen oben rechts, das Hilfe-Menü oder F1 öffnet sich eine Hilfe mit acht Themen: Überblick, Lautsprecher, Einmessen, Quellen, Raum, Ausgabe, Szenen und DAW-Plugins.
+- Kürzere Erklärungen: Die 16 längsten Texte hinter den (i)-Symbolen und in den Messanleitungen sind gekürzt und fachlich geschärft. Ausführliches steht jetzt in der Hilfe.
 - Zwei Kunstköpfe mitgeliefert: Unter HRTF stehen jetzt der Neumann KU 100 (TH Köln, 2702 Richtungen) und der KEMAR (MIT Media Lab, 710 Richtungen) direkt zur Wahl, ohne Datei und ohne Download. Der Download der App wächst dadurch um rund 4,6 MB.
 - HRTF-Wahl mit vier Karten: Kopfmodell, Kunstkopf KU 100, Kunstkopf KEMAR und eigene SOFA-Datei. Die Karte der eigenen Datei merkt sich die zuletzt verwendete.
 - Neuer Name des Repositorys: Update-Prüfung, Links in der App, im Windows-Setup und in der README zeigen auf github.com/BenjaminJMueller/Raumklang.

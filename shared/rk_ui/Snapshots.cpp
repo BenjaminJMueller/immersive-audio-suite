@@ -232,10 +232,9 @@ void SnapshotBar::mouseUp(const juce::MouseEvent& e) {
     const int n = (int)chips_.size();
     if (h < 0) return;
     if (h == kInfo) {
-        showInfoBubble(tr("Eine Szene speichert den ganzen Mix: Position, Pegel, Breite und Hall-Send jeder Quelle, die Positionen der DAW-Spuren und den Raum.\n\n"
-                          "„+ Neue Szene“ legt den aktuellen Mix als Szene an. Ein Klick auf eine Szene blendet in der eingestellten Überblendzeit dorthin über, die Pfeile gehen zur vorigen und nächsten Szene. "
-                          "„Aktualisieren“ überschreibt die aktive Szene mit dem aktuellen Mix.\n\n"
-                          "Rechtsklick auf eine Szene: Umbenennen, Überblendzeit, Löschen. So lassen sich etwa Strophe und Refrain oder Szenen eines Theaterstücks vorbereiten und live abrufen."),
+        showInfoBubble(tr("Eine Szene speichert den Mix: Position, Pegel, Breite und Hall-Send jeder Quelle, die Positionen der DAW-Spuren und den Raum.\n\n"
+        "Ein Klick auf eine Szene blendet in der eingestellten Überblendzeit dorthin. „Aktualisieren“ überschreibt die aktive Szene.\n\n"
+        "Rechtsklick auf eine Szene: Umbenennen, Überblendzeit, Löschen."),
                        localAreaToGlobal(layout().info.toNearestInt().expanded(3)));
         return;
     }

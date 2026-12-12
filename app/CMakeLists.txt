@@ -24,7 +24,7 @@ juce_add_binary_data(rk_app_data NAMESPACE RkAppData HEADER_NAME RkAppData.h SOU
     ${CMAKE_SOURCE_DIR}/shared/hrtf/HRIR_L2702.sofa)
 target_link_libraries(RaumklangApp PRIVATE rk_app_data)
 
-target_sources(RaumklangApp PRIVATE Main.cpp MainComponent.cpp AudioHost.cpp Calibration.cpp MicPermission.cpp MacSystem.cpp Updater.cpp PluginInstaller.cpp WindowFrame.cpp)
+target_sources(RaumklangApp PRIVATE Main.cpp MainComponent.cpp AudioHost.cpp Calibration.cpp MicPermission.cpp MacSystem.cpp Updater.cpp PluginInstaller.cpp WindowFrame.cpp HelpTopics.cpp)
 if(APPLE)
     target_sources(RaumklangApp PRIVATE MicPermission.mm MacSystem.mm)
     target_link_libraries(RaumklangApp PRIVATE "-framework AVFoundation" "-framework AppKit")
