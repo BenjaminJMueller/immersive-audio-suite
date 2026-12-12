@@ -89,7 +89,8 @@ if(RK_BUILD_TESTS)
         juce::juce_core juce::juce_data_structures juce::juce_events juce::juce_graphics juce::juce_gui_basics juce::juce_gui_extra
         juce::juce_recommended_config_flags)
     target_compile_definitions(rk_shared_tests PRIVATE JUCE_UNIT_TESTS=1
-        RK_TEST_SOFA="${mysofa_SOURCE_DIR}/share/MIT_KEMAR_normal_pinna.sofa")
+        RK_TEST_SOFA="${mysofa_SOURCE_DIR}/share/MIT_KEMAR_normal_pinna.sofa"
+        RK_TEST_SOFA_KU100="${CMAKE_SOURCE_DIR}/shared/hrtf/HRIR_L2702.sofa")
     add_test(NAME rk_shared_tests COMMAND rk_shared_tests)
 endif()
 

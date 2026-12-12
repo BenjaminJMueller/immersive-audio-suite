@@ -25,8 +25,8 @@ using rkui::u8;
 namespace rkapp {
 namespace {
 
-const char* kFeed = "https://github.com/BenjaminJMueller/immersive-audio-suite/releases/latest/download/latest.json";
-const char* kPage = "https://github.com/BenjaminJMueller/immersive-audio-suite/releases/latest";
+const char* kFeed = "https://github.com/BenjaminJMueller/Raumklang/releases/latest/download/latest.json";
+const char* kPage = "https://github.com/BenjaminJMueller/Raumklang/releases/latest";
 
 juce::String platformKey() {
 #if JUCE_MAC

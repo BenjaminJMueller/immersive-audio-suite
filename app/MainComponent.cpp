@@ -622,6 +622,21 @@ void MainComponent::applyScene(bool structural) {
     lastChange_ = juce::Time::getMillisecondCounterHiRes();
 }
 
+namespace {
+// The dummy heads that ship inside the app. The id is stored as the scene's hrtfFile.
+struct BuiltInHrtf { const char* id; const char* title; const char* data; int size; };
+const BuiltInHrtf kBuiltInHrtfs[] = {
+    {"builtin:ku100", "Kunstkopf KU 100", RkAppData::HRIR_L2702_sofa, RkAppData::HRIR_L2702_sofaSize},
+    {"builtin:kemar", "Kunstkopf KEMAR", RkAppData::MIT_KEMAR_normal_pinna_sofa, RkAppData::MIT_KEMAR_normal_pinna_sofaSize},
+};
+constexpr int kNumBuiltInHrtfs = static_cast<int>(sizeof(kBuiltInHrtfs) / sizeof(kBuiltInHrtfs[0]));
+int builtInHrtfIndex(const juce::String& path) {
+    for (int i = 0; i < kNumBuiltInHrtfs; ++i)
+        if (path == kBuiltInHrtfs[i].id) return i;
+    return -1;
+}
+} // namespace
+
 void MainComponent::ensureHrirs() {
     if (!scene_.headphones || !scene_.hrtfMeasured || scene_.hrtfFile.isEmpty()) return;
     const juce::String path = scene_.hrtfFile;
@@ -635,8 +650,10 @@ void MainComponent::ensureHrirs() {
         const juce::File beside = projectFile_.getSiblingFile(name);
         if (name.isNotEmpty() && beside.existsAsFile()) file = beside;
     }
-    juce::Thread::launch([path, file, alive = alive_, sp = juce::Component::SafePointer<MainComponent>(this)] {
-        auto result = std::make_shared<rkui::SofaResult>(rkui::loadSofa(file));
+    juce::Thread::launch([path, file, bi = builtInHrtfIndex(path), alive = alive_, sp = juce::Component::SafePointer<MainComponent>(this)] {
+        auto result = std::make_shared<rkui::SofaResult>(
+            bi >= 0 ? rkui::loadSofa(kBuiltInHrtfs[bi].data, static_cast<size_t>(kBuiltInHrtfs[bi].size), kBuiltInHrtfs[bi].title)
+                    : rkui::loadSofa(file));
         juce::MessageManager::callAsync([path, result, alive, sp] {
             if (!alive->load() || sp == nullptr) return;
             auto& self = *sp;
@@ -653,23 +670,34 @@ void MainComponent::ensureHrirs() {
     });
 }
 
-void MainComponent::chooseSofaFile(bool revertIfCancelled) {
-    const juce::File start = scene_.hrtfFile.isNotEmpty() ? juce::File(scene_.hrtfFile).getParentDirectory()
-                                                          : juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("Downloads");
+void MainComponent::chooseSofaFile() {
+    const juce::File start = juce::File::isAbsolutePath(scene_.hrtfFile) ? juce::File(scene_.hrtfFile).getParentDirectory()
+                                                                        : juce::File::getSpecialLocation(juce::File::userHomeDirectory).getChildFile("Downloads");
     chooser_ = std::make_unique<juce::FileChooser>(tr("SOFA-Datei wählen"), start, "*.sofa");
     chooser_->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
-                          [sp = juce::Component::SafePointer<MainComponent>(this), revertIfCancelled](const juce::FileChooser& fc) {
+                          [sp = juce::Component::SafePointer<MainComponent>(this)](const juce::FileChooser& fc) {
                               if (sp == nullptr) return;
                               const juce::File f = fc.getResult();
                               if (f == juce::File()) {
-                                  if (revertIfCancelled) {
-                                      sp->scene_.hrtfMeasured = false;
-                                      sp->rebuildInspector();
-                                  }
+                                  sp->rebuildInspector(); // cancelled: the cards show the unchanged choice again
                                   return;
                               }
                               sp->useSofaFile(f);
                           });
+}
+
+void MainComponent::useBuiltInHrtf(int index) {
+    if (index < 0 || index >= kNumBuiltInHrtfs) return;
+    scene_.hrtfFile = kBuiltInHrtfs[index].id;
+    scene_.hrtfMeasured = true;
+    applyScene(true);
+    commit();
+    rebuildInspector();
+}
+
+juce::String MainComponent::hrtfDisplayName() const {
+    if (const int bi = builtInHrtfIndex(scene_.hrtfFile); bi >= 0) return tr(kBuiltInHrtfs[bi].title);
+    return scene_.hrtfFile.fromLastOccurrenceOf("/", false, false).fromLastOccurrenceOf("\\", false, false);
 }
 
 void MainComponent::useSofaFile(const juce::File& file) {
@@ -1575,27 +1603,47 @@ void MainComponent::buildOutputPage() {
         inspector_.add(std::make_unique<rkui::SectionHeader>(tr("HRTF"),
                                                              tr("Wie der Klang aus jeder Richtung an die Ohren kommt.\n\n"
                                                                 "Kopfmodell: ein eingebautes Strukturmodell (Brown und Duda) mit Laufzeitunterschied, Kopfschatten und Ohrmuschel. Ohne Messdaten, klingt bei allen ähnlich.\n\n"
-                                                                "Gemessen: Kopfübertragungsfunktionen aus einer SOFA-Datei (AES69), zum Beispiel von einem Kunstkopf oder dem eigenen Kopf. Freie Datensätze gibt es etwa auf sofaconventions.org. "
+                                                                "Kunstkopf KU 100: gemessene Kopfübertragungsfunktionen des Neumann KU 100 (TH Köln, Benjamin Bernschütz 2013), 2702 Richtungen.\n\n"
+                                                                "Kunstkopf KEMAR: gemessene Kopfübertragungsfunktionen des KEMAR (MIT Media Lab, Gardner und Martin 1994), 710 Richtungen.\n\n"
+                                                                "Eigene SOFA-Datei: Kopfübertragungsfunktionen aus einer SOFA-Datei (AES69), zum Beispiel von einem anderen Kunstkopf oder dem eigenen Kopf. Freie Datensätze gibt es etwa auf sofaconventions.org. "
                                                                 "Die Faltung verzögert den Kopfhörer um gut 1 ms.")), 26);
-        auto* hrtf = inspector_.add(std::make_unique<rkui::OptionCards>(std::vector<rkui::OptionCards::Option>{
-                                        {tr("Kopfmodell"), tr("Eingebaut, ohne Messdaten")},
-                                        {tr("Gemessen (SOFA)"), scene_.hrtfFile.isNotEmpty() ? juce::File(scene_.hrtfFile).getFileName() : tr("SOFA-Datei wählen")}}),
-                                    2 * rkui::OptionCards::kRowHeight);
-        hrtf->setSelected(scene_.hrtfMeasured ? 1 : 0);
+        const int builtInIndex = scene_.hrtfMeasured ? builtInHrtfIndex(scene_.hrtfFile) : -1;
+        const bool builtIn = builtInIndex >= 0;
+        const bool ownFile = scene_.hrtfMeasured && !builtIn && scene_.hrtfFile.isNotEmpty();
+        const bool hrirsReady = hrirs_ != nullptr && hrirsPath_ == scene_.hrtfFile;
+        std::vector<rkui::OptionCards::Option> hrtfOptions{{tr("Kopfmodell"), tr("Eingebaut, ohne Messdaten")}};
+        for (int i = 0; i < kNumBuiltInHrtfs; ++i)
+            hrtfOptions.push_back({tr(kBuiltInHrtfs[i].title), i == builtInIndex && hrirsReady ? hrirsSummary_ : tr("Gemessen, mitgeliefert")});
+        hrtfOptions.push_back({tr("Eigene SOFA-Datei"), ownFile ? hrtfDisplayName() : tr("SOFA-Datei wählen")});
+        const int numHrtfOptions = static_cast<int>(hrtfOptions.size());
+        auto* hrtf = inspector_.add(std::make_unique<rkui::OptionCards>(std::move(hrtfOptions)), numHrtfOptions * rkui::OptionCards::kRowHeight);
+        hrtf->setSelected(builtIn ? 1 + builtInIndex : ownFile ? numHrtfOptions - 1 : 0);
         hrtf->onChange = [this](int m) {
-            const bool measured = m == 1;
-            if (measured && scene_.hrtfFile.isEmpty()) {
-                scene_.hrtfMeasured = true;
-                juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this)] { if (sp) sp->chooseSofaFile(true); });
-                return;
-            }
-            scene_.hrtfMeasured = measured;
-            applyScene(true);
-            commit();
-            juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this)] { if (sp) sp->rebuildInspector(); });
+            juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this), m] {
+                if (sp == nullptr) return;
+                auto& self = *sp;
+                if (m >= 1 && m <= kNumBuiltInHrtfs) return self.useBuiltInHrtf(m - 1);
+                if (m == kNumBuiltInHrtfs + 1) {
+                    // Back to the file used last, or ask for one the first time.
+                    if (self.scene_.hrtfFile.isNotEmpty() && builtInHrtfIndex(self.scene_.hrtfFile) < 0) {
+                        self.scene_.hrtfMeasured = true; // the file chosen before the head model
+                        self.applyScene(true);
+                        self.commit();
+                        return self.rebuildInspector();
+                    }
+                    const auto recent = self.recentSofaFiles();
+                    if (recent.isEmpty()) return self.chooseSofaFile();
+                    return self.useSofaFile(juce::File(recent[0]));
+                }
+                self.scene_.hrtfMeasured = false;
+                self.applyScene(true);
+                self.commit();
+                self.rebuildInspector();
+            });
         };
         if (scene_.hrtfMeasured && scene_.hrtfFile.isNotEmpty()) {
             const bool loading = hrirsLoading_ == scene_.hrtfFile;
+            const bool loaded = !loading && hrirs_ != nullptr && hrirsPath_ == scene_.hrtfFile;
             const bool failed = !loading && hrirsPath_ == scene_.hrtfFile && hrirs_ == nullptr;
             if (failed) {
                 auto card = std::make_unique<rkui::StatusCard>();
@@ -1604,18 +1652,23 @@ void MainComponent::buildOutputPage() {
                 const int cardH = card->idealHeight(juce::jmax(200, inspector_.getWidth() - 24));
                 inspector_.add(std::move(card), cardH);
             }
-            const juce::String status = loading ? tr("Wird geladen …") : (hrirs_ != nullptr && hrirsPath_ == scene_.hrtfFile ? hrirsSummary_ : juce::String());
-            std::vector<rkui::ActionList::Action> actions{{tr("Andere SOFA-Datei wählen"), status, [this] { chooseSofaFile(false); }}};
-            // One click back to a file used before, e.g. to compare two heads.
-            for (const auto& path : recentSofaFiles())
-                actions.push_back({juce::File(path).getFileName(), tr("Zuletzt verwendet"), [this, path] {
-                                       juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this), path] {
-                                           if (sp) sp->useSofaFile(juce::File(path));
-                                       });
-                                   }});
-            auto list = std::make_unique<rkui::ActionList>(std::move(actions));
-            const int h = list->idealHeight();
-            inspector_.add(std::move(list), h);
+            const juce::String status = loading ? tr("Wird geladen …") : (loaded ? hrirsSummary_ : juce::String());
+            std::vector<rkui::ActionList::Action> actions;
+            if (!builtIn) {
+                actions.push_back({tr("Andere SOFA-Datei wählen"), status, [this] { chooseSofaFile(); }});
+                // One click back to a file used before, e.g. to compare two heads.
+                for (const auto& path : recentSofaFiles())
+                    actions.push_back({juce::File(path).getFileName(), tr("Zuletzt verwendet"), [this, path] {
+                                           juce::MessageManager::callAsync([sp = juce::Component::SafePointer<MainComponent>(this), path] {
+                                               if (sp) sp->useSofaFile(juce::File(path));
+                                           });
+                                       }});
+            }
+            if (!actions.empty()) {
+                auto list = std::make_unique<rkui::ActionList>(std::move(actions));
+                const int h = list->idealHeight();
+                inspector_.add(std::move(list), h);
+            }
         }
     }
     if (!scene_.headphones && !scene_.layout.speakers.empty()) {
@@ -2162,7 +2215,7 @@ void MainComponent::showHelpMenu() {
         } else if (r == 8) {
             installPlugins(true);
         } else if (r == 6) {
-            juce::URL("https://github.com/BenjaminJMueller/immersive-audio-suite").launchInDefaultBrowser();
+            juce::URL("https://github.com/BenjaminJMueller/Raumklang").launchInDefaultBrowser();
         }
     });
 }
@@ -2320,7 +2373,7 @@ bool MainComponent::perform(const InvocationInfo& info) {
     case CmdDark: case CmdLight: setUiTheme(info.commandID == CmdDark); return true;
     case CmdGerman: case CmdEnglish: setUiLanguage(info.commandID == CmdGerman); return true;
     case CmdIntro: showIntro(true); return true;
-    case CmdWebsite: juce::URL("https://github.com/BenjaminJMueller/immersive-audio-suite").launchInDefaultBrowser(); return true;
+    case CmdWebsite: juce::URL("https://github.com/BenjaminJMueller/Raumklang").launchInDefaultBrowser(); return true;
     case CmdCheckUpdates: updater_.check(this, true); return true;
     case CmdAbout: showAbout(); return true;
     case CmdInstallPlugins: installPlugins(true); return true;

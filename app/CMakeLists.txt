@@ -1,3 +1,4 @@
+include(FetchContent)
 # CI passes its run number; local builds stay 0 and never update themselves.
 set(RK_BUILD_NUMBER "0" CACHE STRING "Build number (CI run number) for updates")
 
@@ -13,7 +14,14 @@ juce_add_gui_app(RaumklangApp
     HARDENED_RUNTIME_OPTIONS com.apple.security.device.audio-input)
 
 # App icon for the "Über Raumklang" window.
-juce_add_binary_data(rk_app_data NAMESPACE RkAppData HEADER_NAME RkAppData.h SOURCES ${CMAKE_SOURCE_DIR}/packaging/icon/icon.png)
+# Two measured dummy heads ship inside the app, so measured HRTFs work without a download or
+# a file of one's own: MIT KEMAR (1.2 MB, from libmysofa's sources) and the Neumann KU 100
+# of TH Köln (3.4 MB, unchanged, see THIRD_PARTY_NOTICES.md).
+FetchContent_GetProperties(mysofa SOURCE_DIR RK_MYSOFA_ROOT)
+juce_add_binary_data(rk_app_data NAMESPACE RkAppData HEADER_NAME RkAppData.h SOURCES
+    ${CMAKE_SOURCE_DIR}/packaging/icon/icon.png
+    ${RK_MYSOFA_ROOT}/share/MIT_KEMAR_normal_pinna.sofa
+    ${CMAKE_SOURCE_DIR}/shared/hrtf/HRIR_L2702.sofa)
 target_link_libraries(RaumklangApp PRIVATE rk_app_data)
 
 target_sources(RaumklangApp PRIVATE Main.cpp MainComponent.cpp AudioHost.cpp Calibration.cpp MicPermission.cpp MacSystem.cpp Updater.cpp PluginInstaller.cpp WindowFrame.cpp)
